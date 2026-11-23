@@ -13,14 +13,15 @@
 
 import type { BuildingAnalysisResult } from "../context/types";
 import { baselineScenarioOf } from "./scenarioLookup";
-import { computeLifetimeCarbonKgCo2e } from "../../../services/carrierSavingsService";
-import { appraisedFigures } from "../../../services/savingsState";
 import {
-  computePooledPayback,
-  type PooledPayback,
-} from "../../../utils/financialCalculations";
-
-const KG_PER_TONNE = 1000;
+  addOptional,
+  aggregatePortfolioContributions,
+  newOptionalTotal,
+  resolveOptional,
+  type PortfolioPackageContribution,
+} from "../../../services/portfolioPackageAggregation";
+import { appraisedFigures } from "../../../services/savingsState";
+import type { PooledPayback } from "../../../utils/financialCalculations";
 
 interface PortfolioCoverage {
   /** Every building the user entered, whether or not it produced a result. */
@@ -70,35 +71,6 @@ function baselineFiguresOf(result: BuildingAnalysisResult) {
   };
 }
 
-/** Running sum that turns unavailable as soon as one contributor lacks a value. */
-interface OptionalTotal {
-  sum: number;
-  complete: boolean;
-}
-
-function newOptionalTotal(): OptionalTotal {
-  return { sum: 0, complete: true };
-}
-
-function addOptional(total: OptionalTotal, value: number | undefined): void {
-  if (isFiniteNumber(value)) {
-    total.sum += value;
-  } else {
-    total.complete = false;
-  }
-}
-
-function resolveOptional(
-  total: OptionalTotal,
-  contributors: number,
-): number | undefined {
-  return total.complete && contributors > 0 ? total.sum : undefined;
-}
-
-function isFiniteNumber(value: number | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
 export function aggregatePortfolioPackage(input: {
   packageId: string;
   results: BuildingAnalysisResult[];
@@ -115,24 +87,14 @@ export function aggregatePortfolioPackage(input: {
     withoutPackage: 0,
   };
 
-  let totalCapexEur = 0;
   let totalThermalNeedsBeforeKwh = 0;
   let totalThermalNeedsAfterKwh = 0;
 
-  const npv = newOptionalTotal();
-  const netProfit = newOptionalTotal();
-  const maintenance = newOptionalTotal();
   const deliveredBefore = newOptionalTotal();
   const deliveredAfter = newOptionalTotal();
   const emissionsBefore = newOptionalTotal();
   const emissionsAfter = newOptionalTotal();
-  const embodiedCarbon = newOptionalTotal();
-  const wholeLifeCarbon = newOptionalTotal();
-
-  const cashFlowContributions: Array<{
-    netByYear: number[];
-    count: number;
-  } | null> = [];
+  const contributions: PortfolioPackageContribution[] = [];
 
   for (const result of results) {
     if (result.status === "error") {
@@ -157,60 +119,34 @@ export function aggregatePortfolioPackage(input: {
     coverage.contributing++;
     const baseline = baselineFiguresOf(result);
 
-    totalCapexEur += financials.capitalExpenditure;
-    addOptional(maintenance, financials.annualMaintenanceCost);
-
-    // A skipped appraisal (no savings, no carrier split, or a subsidy covering
-    // the whole cost) has no return, but the building still carries real CAPEX,
-    // so the portfolio return is unknown rather than zero.
-    const appraised = appraisedFigures(financials);
-    addOptional(npv, appraised?.pointForecasts.NPV);
-    // ROI is reported against the upfront share of the post-subsidy CAPEX;
-    // every building has the same loan share, so CAPEX weights it correctly.
-    const roi = appraised?.pointForecasts.ROI;
-    addOptional(
-      netProfit,
-      roi != null ? roi * financials.capitalExpenditure : undefined,
-    );
-
-    const netByYear = appraised?.cashFlowData?.annual_net_cash_flow;
-    cashFlowContributions.push(netByYear ? { netByYear, count: 1 } : null);
+    contributions.push({
+      capexEur: financials.capitalExpenditure,
+      annualMaintenanceEur: financials.annualMaintenanceCost,
+      appraisal: appraisedFigures(financials),
+      embodiedCarbonKgCo2e: scenario.embodiedCarbonKgCo2e,
+      annualOperationalEmissionsTonCo2e: scenario.annualEmissionsTonCo2e,
+    });
 
     totalThermalNeedsBeforeKwh += baseline.thermalKwh ?? 0;
     totalThermalNeedsAfterKwh += scenario.annualEnergyNeeds;
     addOptional(deliveredBefore, baseline.deliveredKwh);
     addOptional(deliveredAfter, scenario.deliveredTotal);
-
     addOptional(emissionsBefore, baseline.emissionsTon);
     addOptional(emissionsAfter, scenario.annualEmissionsTonCo2e);
-    addOptional(
-      embodiedCarbon,
-      isFiniteNumber(scenario.embodiedCarbonKgCo2e)
-        ? scenario.embodiedCarbonKgCo2e / KG_PER_TONNE
-        : undefined,
-    );
-    const wholeLifeKgCo2e = computeLifetimeCarbonKgCo2e({
-      embodiedCarbonKgCo2e: scenario.embodiedCarbonKgCo2e,
-      annualOperationalEmissionsTonCo2e: scenario.annualEmissionsTonCo2e,
-      projectLifetimeYears,
-    });
-    addOptional(
-      wholeLifeCarbon,
-      isFiniteNumber(wholeLifeKgCo2e)
-        ? wholeLifeKgCo2e / KG_PER_TONNE
-        : undefined,
-    );
   }
 
   const contributors = coverage.contributing;
-  const netProfitEur = resolveOptional(netProfit, contributors);
+  const totals = aggregatePortfolioContributions(
+    contributions,
+    projectLifetimeYears,
+  );
 
   return {
     packageId,
     coverage,
-    totalCapexEur,
-    totalNpvEur: resolveOptional(npv, contributors),
-    totalAnnualMaintenanceEur: resolveOptional(maintenance, contributors),
+    totalCapexEur: totals.totalCapexEur,
+    totalNpvEur: totals.totalNpvEur,
+    totalAnnualMaintenanceEur: totals.totalAnnualMaintenanceEur,
     totalThermalNeedsBeforeKwh,
     totalThermalNeedsAfterKwh,
     totalDeliveredBeforeKwh: resolveOptional(deliveredBefore, contributors),
@@ -220,12 +156,9 @@ export function aggregatePortfolioPackage(input: {
       contributors,
     ),
     totalAnnualEmissionsAfterTon: resolveOptional(emissionsAfter, contributors),
-    totalEmbodiedCarbonTon: resolveOptional(embodiedCarbon, contributors),
-    totalWholeLifeCarbonTon: resolveOptional(wholeLifeCarbon, contributors),
-    portfolioRoi:
-      netProfitEur !== undefined && totalCapexEur > 0
-        ? netProfitEur / totalCapexEur
-        : undefined,
-    portfolioPayback: computePooledPayback(cashFlowContributions),
+    totalEmbodiedCarbonTon: totals.totalEmbodiedCarbonTon,
+    totalWholeLifeCarbonTon: totals.totalWholeLifeCarbonTon,
+    portfolioRoi: totals.portfolioRoi,
+    portfolioPayback: totals.portfolioPayback,
   };
 }

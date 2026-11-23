@@ -7,8 +7,11 @@ import type {
   RSERenovationGoal,
   RSESimulationResult,
 } from "../types";
-import { computeLifetimeCarbonKgCo2e } from "../../../services/carrierSavingsService";
-import { computePooledPayback } from "../../../utils/financialCalculations";
+import {
+  aggregatePortfolioContributions,
+  isFiniteNumber,
+  type PortfolioPackageContribution,
+} from "../../../services/portfolioPackageAggregation";
 import { rseArchetypePackageKey, rseArchetypeKey } from "./rseKeys";
 
 export interface RSEPackageAggregationInput {
@@ -37,24 +40,9 @@ export function aggregatePackage(
     ]),
   );
 
-  let totalBuildings = 0;
-  let totalCapexEur = 0;
-  let totalEffectiveCapexEur = 0;
-  let totalAnnualMaintenanceEur = 0;
   let totalAnnualEnergySavingsKwh = 0;
   let totalAnnualCo2ReductionTon = 0;
-  let totalEmbodiedCarbonTon = 0;
-  let hasEmbodiedCarbon = true;
-  let totalWholeLifeCarbonTon = 0;
-  let hasWholeLifeCarbon = true;
-  let aggregateNPV = 0;
-  let hasNPV = false;
-  let netProfitEur = 0;
-  let hasROI = false;
-  const cashFlowContributions: Array<{
-    netByYear: number[];
-    count: number;
-  } | null> = [];
+  const contributions: PortfolioPackageContribution[] = [];
   const perArchetypeAppraisals: Record<string, AppraisedPackage> = {};
 
   for (const selection of input.portfolio) {
@@ -69,76 +57,44 @@ export function aggregatePackage(
     }
 
     const buildingCount = selection.buildingCount;
-    totalBuildings += buildingCount;
-    totalCapexEur += financial.capexEur * buildingCount;
-    totalEffectiveCapexEur += financial.effectiveCapexEur * buildingCount;
-    totalAnnualMaintenanceEur += financial.annualMaintenanceEur * buildingCount;
     totalAnnualEnergySavingsKwh +=
       simulation.annualEnergySavingsKwh * buildingCount;
     totalAnnualCo2ReductionTon +=
       simulation.annualCo2ReductionTon * buildingCount;
-    if (financial.embodiedCarbonKgCo2e === undefined) {
-      hasEmbodiedCarbon = false;
-      hasWholeLifeCarbon = false;
-    } else {
-      totalEmbodiedCarbonTon +=
-        (financial.embodiedCarbonKgCo2e / 1000) * buildingCount;
-      const wholeLifeKgCo2e = computeLifetimeCarbonKgCo2e({
-        embodiedCarbonKgCo2e: financial.embodiedCarbonKgCo2e,
-        annualOperationalEmissionsTonCo2e:
-          simulation.renovatedAnnualEmissionsTonCo2eq,
-        projectLifetimeYears: input.projectLifetimeYears,
-      });
-      if (wholeLifeKgCo2e === undefined) {
-        hasWholeLifeCarbon = false;
-      } else {
-        totalWholeLifeCarbonTon += (wholeLifeKgCo2e / 1000) * buildingCount;
-      }
-    }
 
-    const appraisal = financial.appraisal;
-    const forecasts = appraisal?.pointForecasts;
+    contributions.push({
+      count: buildingCount,
+      capexEur: financial.capexEur,
+      effectiveCapexEur: financial.effectiveCapexEur,
+      annualMaintenanceEur: financial.annualMaintenanceEur,
+      appraisal: financial.appraisal,
+      embodiedCarbonKgCo2e: financial.embodiedCarbonKgCo2e,
+      annualOperationalEmissionsTonCo2e:
+        simulation.renovatedAnnualEmissionsTonCo2eq,
+    });
 
-    // Summing P50 values is an approximation (the median of a sum is not the
-    // sum of medians), acceptable here because all archetypes share the same
-    // backend macro-scenario distributions.
-    if (isFiniteNumber(forecasts?.NPV)) {
-      aggregateNPV += forecasts.NPV * buildingCount;
-      hasNPV = true;
-    }
-
-    // The backend computes ROI against the upfront share of the effective
-    // CAPEX; every archetype has the same loan share, so CAPEX weights it.
-    if (isFiniteNumber(forecasts?.ROI) && financial.effectiveCapexEur > 0) {
-      netProfitEur +=
-        forecasts.ROI * financial.effectiveCapexEur * buildingCount;
-      hasROI = true;
-    }
-
-    const netByYear = appraisal?.cashFlowData?.annual_net_cash_flow;
-    cashFlowContributions.push(
-      netByYear ? { netByYear, count: buildingCount } : null,
-    );
-
-    if (appraisal) {
-      perArchetypeAppraisals[rseArchetypeKey(selection.archetype)] = appraisal;
+    if (financial.appraisal) {
+      perArchetypeAppraisals[rseArchetypeKey(selection.archetype)] =
+        financial.appraisal;
     }
   }
+
+  const totals = aggregatePortfolioContributions(
+    contributions,
+    input.projectLifetimeYears,
+  );
+  const { totalBuildings, totalCapexEur, totalEffectiveCapexEur } = totals;
 
   const aggregate: RSEPackageAggregate = {
     packageId: input.packageId,
     totalBuildings,
     totalCapexEur,
     totalEffectiveCapexEur,
-    totalAnnualMaintenanceEur,
+    totalAnnualMaintenanceEur: totals.totalAnnualMaintenanceEur ?? 0,
     totalAnnualEnergySavingsKwh,
     totalAnnualCo2ReductionTon,
-    totalEmbodiedCarbonTon: hasEmbodiedCarbon
-      ? totalEmbodiedCarbonTon
-      : undefined,
-    totalWholeLifeCarbonTon: hasWholeLifeCarbon
-      ? totalWholeLifeCarbonTon
-      : undefined,
+    totalEmbodiedCarbonTon: totals.totalEmbodiedCarbonTon,
+    totalWholeLifeCarbonTon: totals.totalWholeLifeCarbonTon,
     energySavedPerEur: divideOrZero(
       totalAnnualEnergySavingsKwh,
       totalEffectiveCapexEur,
@@ -148,12 +104,9 @@ export function aggregatePackage(
       totalEffectiveCapexEur,
     ),
     financialIndicators: {
-      aggregateNPV: hasNPV ? aggregateNPV : undefined,
-      aggregateROI:
-        hasROI && totalEffectiveCapexEur > 0
-          ? netProfitEur / totalEffectiveCapexEur
-          : undefined,
-      aggregatePayback: computePooledPayback(cashFlowContributions),
+      aggregateNPV: totals.totalNpvEur,
+      aggregateROI: totals.portfolioRoi,
+      aggregatePayback: totals.portfolioPayback,
       perArchetypeAppraisals:
         Object.keys(perArchetypeAppraisals).length > 0
           ? perArchetypeAppraisals
@@ -189,8 +142,4 @@ function divideOrZero(numerator: number, denominator: number): number {
     return 0;
   }
   return denominator > 0 ? numerator / denominator : 0;
-}
-
-function isFiniteNumber(value: number | null | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value);
 }
