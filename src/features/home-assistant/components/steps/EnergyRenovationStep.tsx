@@ -8,7 +8,6 @@ import { Alert, Box, Divider, Flex, Stack, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { EnergyTariffPanel } from "../../../../components/shared/EnergyTariffPanel";
 import { GlobalLoadingContext } from "../../../../contexts/global-loading";
-import { estimatePackageEmbodiedCarbon } from "../../../../services/embodiedCarbon";
 import { logEnergyTariff } from "../../../../services/energyTariffService";
 import { auditLog } from "../../../../utils/auditLogger";
 import { errorMessage } from "../../../../utils/errorMessage";
@@ -101,7 +100,7 @@ export function EnergyRenovationStep() {
         selectedPackageIds.includes(pkg.id),
       );
 
-      const evaluated = await withLoading(
+      const scenarios = await withLoading(
         renovation.evaluateScenarios(
           state.building,
           state.estimation,
@@ -110,25 +109,6 @@ export function EnergyRenovationStep() {
         ),
         "HomeAssistant.evaluate.energy",
       );
-
-      // Material carbon rides along with the scenarios so ranking eligibility
-      // sees it, from the same simulated-building share as the cost lookup.
-      const simulated = state.estimation.simulated;
-      const embodiedCarbon = evaluated.map((scenario) =>
-        scenario.measureIds.length === 0
-          ? null
-          : estimatePackageEmbodiedCarbon({
-              simulated,
-              measureIds: scenario.measureIds,
-            }),
-      );
-
-      const scenarios = evaluated.map((scenario, index) => {
-        const kgCO2e = embodiedCarbon[index];
-        return kgCO2e === null
-          ? scenario
-          : { ...scenario, embodiedCarbonKgCo2e: kgCO2e };
-      });
 
       // Calculate financial results for all scenarios
       const financialResults = await withLoading(

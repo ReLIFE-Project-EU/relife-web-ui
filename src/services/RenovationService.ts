@@ -16,6 +16,7 @@ import type {
   ScenarioId,
 } from "../types/renovation";
 import { computeOperationalEmissionsTonCo2e } from "./carrierSavingsService";
+import { estimatePackageEmbodiedCarbon } from "./embodiedCarbon";
 import { getCountryCode } from "../utils/countries";
 import {
   MEASURE_CATEGORIES,
@@ -412,6 +413,7 @@ export class RenovationService implements IRenovationService {
         ),
       },
       energy,
+      estimation.simulated,
     );
 
     if (baselineDaly !== undefined) {
@@ -573,6 +575,7 @@ export class RenovationService implements IRenovationService {
         measures: [],
       },
       energy,
+      estimation.simulated,
     );
 
     auditLog.info(
@@ -645,7 +648,16 @@ export class RenovationService implements IRenovationService {
       measures: string[];
     },
     energy: ScenarioEnergy,
+    simulated: SimulatedBuilding,
   ): RenovationScenario {
+    const embodiedCarbonKgCo2e =
+      meta.measureIds.length === 0
+        ? null
+        : estimatePackageEmbodiedCarbon({
+            simulated,
+            measureIds: meta.measureIds,
+          });
+
     return {
       id: meta.id,
       packageId: meta.packageId,
@@ -663,6 +675,7 @@ export class RenovationService implements IRenovationService {
       pvGridExport: energy.pvGridExport,
       pvSelfConsumptionRate: energy.pvSelfConsumptionRate,
       pvSelfSufficiencyRate: energy.pvSelfSufficiencyRate,
+      ...(embodiedCarbonKgCo2e !== null ? { embodiedCarbonKgCo2e } : {}),
       measureIds: meta.measureIds,
       measures: meta.measures,
     };

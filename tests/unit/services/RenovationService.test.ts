@@ -123,6 +123,7 @@ const mockSimulated: SimulatedBuilding = {
         name: "Roof",
         type: "opaque",
         area: ROOF_AREA,
+        u_value: 1.2,
         sky_view_factor: 1,
         orientation: { azimuth: 0, tilt: 0 },
       },
@@ -424,7 +425,9 @@ describe("RenovationService", () => {
       "package-wall-insulation-roof-insulation",
     ]);
     expect(scenarios[0]?.packageId).toBeNull();
+    expect(scenarios[0]?.embodiedCarbonKgCo2e).toBeUndefined();
     expect(scenarios[1]?.measureIds).toEqual(["wall-insulation"]);
+    expect(scenarios[2]?.embodiedCarbonKgCo2e).toBeGreaterThan(0);
     expect(scenarios[3]?.measures).toEqual([
       "Wall Insulation",
       "Roof Insulation",

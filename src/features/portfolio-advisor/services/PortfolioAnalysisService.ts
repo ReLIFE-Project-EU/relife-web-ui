@@ -11,7 +11,6 @@ import type {
   IRenovationService,
 } from "../../../services/types";
 import { normalizeSystemSelection } from "../../../services/measureNormalization";
-import { estimatePackageEmbodiedCarbon } from "../../../services/embodiedCarbon";
 import { lookupPackageCosts } from "../../../services/packageCostLookup";
 import { appraisedFigures } from "../../../services/savingsState";
 import { isApartmentLikeCategory } from "../../../constants/buildingFormOptions";
@@ -268,16 +267,6 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       packages,
       auditCtx,
     );
-
-    // Material carbon, from the same simulated-building share as the cost lookup below.
-    for (const scenario of scenarios) {
-      if (scenario.measureIds.length === 0) continue;
-      scenario.embodiedCarbonKgCo2e =
-        estimatePackageEmbodiedCarbon({
-          simulated: estimation.simulated,
-          measureIds: scenario.measureIds,
-        }) ?? undefined;
-    }
 
     // Step 3: Calculate financial results.
     // Cost precedence (per field): per-building / CSV value → global override →

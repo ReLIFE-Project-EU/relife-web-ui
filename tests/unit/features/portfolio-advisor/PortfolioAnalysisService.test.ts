@@ -343,7 +343,6 @@ describe("PortfolioAnalysisService", () => {
   });
 
   test("resolves CAPEX/OPEX from the Financial lookup when no override is set", async () => {
-    let wholeBuildingCarbon = 0;
     for (const category of [
       "Single Family House",
       "Multi family House",
@@ -361,8 +360,6 @@ describe("PortfolioAnalysisService", () => {
           modeledFloorArea: floorArea,
         },
       });
-      const runScenarios = scenarios.map((scenario) => ({ ...scenario }));
-      mockEvaluateScenarios.mockResolvedValue(runScenarios);
       const results = await service.analyzePortfolio({
         financialAssumptions,
         buildings: [
@@ -393,10 +390,6 @@ describe("PortfolioAnalysisService", () => {
           ],
         }),
       );
-      const carbon = runScenarios[1].embodiedCarbonKgCo2e;
-      expect(carbon).toBeGreaterThan(0);
-      if (category === "Single Family House") wholeBuildingCarbon = carbon!;
-      expect(carbon).toBeCloseTo(wholeBuildingCarbon * share);
       // Looked-up costs feed the financial calculation.
       expect(mockCalculateForAllScenarios).toHaveBeenLastCalledWith(
         expect.objectContaining({
