@@ -16,7 +16,6 @@ import type {
 import {
   calculateAnnualTotals,
   computeDailyMeanOperativeTemperatures,
-  extractUniTotals,
   resolveEpcRatingIntensity,
   transformColumnarToRowFormat,
 } from "./energyUtils.ts";
@@ -129,29 +128,33 @@ export function reduceEcmRun(
     kwh === undefined ? undefined : kwh * factor;
 
   const uniResults = run.results.primary_energy_uni11300;
+  const uniSummary = uniResults?.summary;
   const pvSummary = run.results.pv_hp?.summary;
   const pvAnnual = pvSummary?.annual_kwh;
-  const uniTotals = extractUniTotals(uniResults);
+  const prePvCarriers = splitCarriers(uniResults);
   const rawCarriers = splitCarriers(uniResults, pvAnnual?.self_consumption);
   const carrierBreakdown = rawCarriers && {
     naturalGasKwh: rawCarriers.naturalGasKwh * factor,
     gridElectricityKwh: rawCarriers.gridElectricityKwh * factor,
   };
+  const rawPrimaryEnergy =
+    prePvCarriers &&
+    uniSummary?.EP_total_kWh !== undefined &&
+    Number.isFinite(uniSummary.EP_total_kWh) &&
+    uniSummary.EP_total_kWh >= 0
+      ? uniSummary.EP_total_kWh
+      : undefined;
+  const rawDeliveredTotal =
+    rawPrimaryEnergy !== undefined && prePvCarriers
+      ? prePvCarriers.naturalGasKwh + prePvCarriers.gridElectricityKwh
+      : undefined;
 
   const hvac = annual.Q_HC_total * factor;
-  const primaryEnergy = scale(uniTotals?.primaryEnergy);
+  const primaryEnergy = scale(rawPrimaryEnergy);
   const pvSelfConsumption = scale(pvAnnual?.self_consumption);
-  let deliveredTotal = carrierBreakdown
-    ? carrierBreakdown.naturalGasKwh + carrierBreakdown.gridElectricityKwh
-    : scale(uniTotals?.deliveredTotal);
-  if (
-    pvSelfConsumption !== undefined &&
-    carrierBreakdown === undefined &&
-    deliveredTotal !== undefined
-  ) {
-    deliveredTotal = Math.max(0, deliveredTotal - pvSelfConsumption);
-    // TODO(pv-primary): apply electricity primary factor before reducing primary energy.
-  }
+  const deliveredTotal =
+    carrierBreakdown &&
+    carrierBreakdown.naturalGasKwh + carrierBreakdown.gridElectricityKwh;
 
   const trace: ScenarioEnergyTrace = {
     areaScaleFactor: factor,
@@ -159,9 +162,9 @@ export function reduceEcmRun(
       heating: annual.Q_H_total,
       cooling: annual.Q_C_total,
       hvac: annual.Q_HC_total,
-      deliveredTotal: uniTotals?.deliveredTotal,
+      deliveredTotal: rawDeliveredTotal,
       carrierBreakdown: rawCarriers,
-      primaryEnergy: uniTotals?.primaryEnergy,
+      primaryEnergy: rawPrimaryEnergy,
       pvGeneration: pvAnnual?.pv_generation,
       pvSelfConsumption: pvAnnual?.self_consumption,
     },
@@ -180,7 +183,7 @@ export function reduceEcmRun(
       { primaryEnergy, deliveredTotal, annualEnergyNeeds: hvac },
       simulated.modeledFloorArea,
     ).intensity,
-    uniSummary: uniResults?.summary,
+    uniSummary,
   };
 
   const { scaled } = trace;
@@ -196,9 +199,22 @@ export function reduceEcmRun(
       ),
     },
     primaryEnergy: roundKwh(scaled.primaryEnergy),
-    heatingPrimaryEnergy: roundKwh(scale(uniTotals?.heatingPrimaryEnergy)),
-    coolingPrimaryEnergy: roundKwh(scale(uniTotals?.coolingPrimaryEnergy)),
-    heatPumpCop: uniTotals?.heatPumpCop,
+    heatingPrimaryEnergy: roundKwh(
+      scale(
+        rawPrimaryEnergy !== undefined
+          ? uniSummary?.EP_heat_total_kWh
+          : undefined,
+      ),
+    ),
+    coolingPrimaryEnergy: roundKwh(
+      scale(
+        rawPrimaryEnergy !== undefined
+          ? uniSummary?.EP_cool_total_kWh
+          : undefined,
+      ),
+    ),
+    heatPumpCop:
+      rawPrimaryEnergy !== undefined ? uniSummary?.heat_pump_cop : undefined,
     pvGeneration: roundKwh(scaled.pvGeneration),
     pvSelfConsumption: roundKwh(scaled.pvSelfConsumption),
     pvGridExport: roundKwh(scaled.pvGridExport),

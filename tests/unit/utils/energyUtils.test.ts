@@ -5,13 +5,11 @@ import {
   resolveEpcRatingIntensity,
   transformColumnarToRowFormat,
   calculateAnnualTotals,
-  extractUniTotals,
 } from "../../../src/services/energyUtils";
 
 import type {
   HourlyBuildingRecord,
   HourlyBuildingColumnar,
-  UNI11300Results,
 } from "../../../src/types/forecasting";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -165,44 +163,5 @@ describe("computeDailyMeanOperativeTemperatures", () => {
     expect(() =>
       computeDailyMeanOperativeTemperatures({ T_op: Array(24).fill(20) }, 2),
     ).toThrow("requires 48 hourly temperatures");
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// extractUniTotals
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe("extractUniTotals", () => {
-  test("projects delivered and primary totals from backend UNI results", () => {
-    const uniResults: UNI11300Results = {
-      summary: {
-        E_delivered_thermal_kWh: 1000,
-        E_delivered_electric_total_kWh: 250,
-        EP_total_kWh: 1800,
-      },
-    };
-
-    expect(extractUniTotals(uniResults)).toEqual({
-      deliveredTotal: 1250,
-      primaryEnergy: 1800,
-    });
-  });
-
-  test("zeroes thermal delivery for heat-pump-adjusted results", () => {
-    const uniResults: UNI11300Results = {
-      heat_pump_applied: true,
-      summary: {
-        E_delivered_thermal_kWh: 5000,
-        E_delivered_electric_total_kWh: 900,
-        EP_total_kWh: 1800,
-        heat_pump_cop: 3.2,
-      },
-    };
-
-    expect(extractUniTotals(uniResults)).toEqual({
-      deliveredTotal: 900,
-      primaryEnergy: 1800,
-      heatPumpCop: 3.2,
-    });
   });
 });

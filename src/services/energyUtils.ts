@@ -9,7 +9,6 @@
 import type {
   HourlyBuildingRecord,
   HourlyBuildingColumnar,
-  UNI11300Results,
 } from "../types/forecasting";
 import type { EpcEnergyBasis } from "../types/energy";
 
@@ -21,14 +20,6 @@ import type { EpcEnergyBasis } from "../types/energy";
  * Default floor area if not provided (m²).
  */
 export const DEFAULT_FLOOR_AREA = 100;
-
-export interface ExtractedUniTotals {
-  deliveredTotal: number;
-  primaryEnergy: number;
-  heatingPrimaryEnergy?: number;
-  coolingPrimaryEnergy?: number;
-  heatPumpCop?: number;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helper Functions
@@ -81,64 +72,6 @@ export function resolveEpcRatingIntensity(
   return {
     intensity: source.annualEnergyNeeds / area,
     basis: "thermal-demand",
-  };
-}
-
-/**
- * Extract aggregate delivered and primary energy totals from the backend UNI summary.
- *
- * This is intentionally a thin projection of backend truth:
- * - no scaling
- * - no frontend-only recomputation beyond documented field fallback
- * - no silent substitution with ISO thermal needs
- */
-export function extractUniTotals(
-  uniResults: UNI11300Results | undefined,
-): ExtractedUniTotals | undefined {
-  if (!uniResults) {
-    return undefined;
-  }
-
-  const summary = uniResults.summary;
-  if (!summary) {
-    return undefined;
-  }
-
-  const heatPumpApplied =
-    uniResults.heat_pump_applied === true ||
-    summary.heat_pump_cop !== undefined;
-  const deliveredElectricTotal =
-    summary.E_delivered_electric_total_kWh ??
-    (summary.E_delivered_electric_heat_kWh ?? 0) +
-      (summary.E_delivered_electric_cool_kWh ?? 0);
-  const deliveredThermal = heatPumpApplied
-    ? 0
-    : (summary.E_delivered_thermal_kWh ?? 0);
-  const primaryEnergy = summary.EP_total_kWh;
-  const deliveredTotal = deliveredThermal + deliveredElectricTotal;
-
-  if (
-    !Number.isFinite(deliveredTotal) ||
-    deliveredTotal < 0 ||
-    primaryEnergy === undefined ||
-    !Number.isFinite(primaryEnergy) ||
-    primaryEnergy < 0
-  ) {
-    return undefined;
-  }
-
-  return {
-    deliveredTotal,
-    primaryEnergy,
-    ...(summary.EP_heat_total_kWh !== undefined
-      ? { heatingPrimaryEnergy: summary.EP_heat_total_kWh }
-      : {}),
-    ...(summary.EP_cool_total_kWh !== undefined
-      ? { coolingPrimaryEnergy: summary.EP_cool_total_kWh }
-      : {}),
-    ...(summary.heat_pump_cop !== undefined
-      ? { heatPumpCop: summary.heat_pump_cop }
-      : {}),
   };
 }
 

@@ -10,12 +10,12 @@ import {
   RSE_UNAVAILABLE_REASONS,
   type RSEUnavailableReason,
 } from "../constants";
-import { extractUniTotals } from "../../../services/energyUtils";
 import {
   MEASURE_TO_ELEMENT,
   PV_MEASURE_ID,
 } from "../../../services/renovationEcmParams";
 import { extractCarrierSourceBreakdown } from "../../../services/carrierSavingsService";
+import { splitCarriers } from "../../../services/scenarioEnergy";
 import {
   energyScaleFactor,
   simulatedFloorArea,
@@ -215,7 +215,9 @@ function percentageSavings(baseline: number, savings: number): number {
 function extractSystemEnergyKwh(
   summary: Record<string, unknown>,
 ): number | undefined {
-  return extractUniTotals({ summary } as UNI11300Results)?.deliveredTotal;
+  if (typeof summary.EP_total_kWh !== "number") return undefined;
+  const carriers = splitCarriers({ summary } as UNI11300Results);
+  return carriers && carriers.naturalGasKwh + carriers.gridElectricityKwh;
 }
 
 function isSystemOnlyPackage(
