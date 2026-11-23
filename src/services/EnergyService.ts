@@ -44,6 +44,7 @@ import {
 import { countryNamesEqual } from "../utils/countries";
 import { auditLog, type AuditCtx } from "../utils/auditLogger";
 import { ArchetypeMatchStrategy } from "./archetypeMatching";
+import { validateEstimation } from "./estimationValidation";
 
 interface ResolvedArchetype {
   archetype: ArchetypeInfo;
@@ -269,6 +270,7 @@ export class EnergyService implements IEnergyService {
     simulationResponse: ECMScenario;
     simulated: SimulatedBuilding;
     matchStrategy: ArchetypeMatchStrategy;
+    building?: BuildingInfo;
     validationNotes?: string[];
     referenceBaseline?: ScenarioEnergy;
     auditCtx?: AuditCtx;
@@ -277,6 +279,7 @@ export class EnergyService implements IEnergyService {
       simulationResponse,
       simulated,
       matchStrategy,
+      building,
       validationNotes,
       referenceBaseline,
       auditCtx,
@@ -338,7 +341,7 @@ export class EnergyService implements IEnergyService {
       auditCtx,
     );
 
-    return {
+    const estimation: EstimationResult = {
       baseline,
       simulated,
       matchStrategy,
@@ -347,6 +350,10 @@ export class EnergyService implements IEnergyService {
         : {}),
       ...(referenceBaseline ? { referenceBaseline } : {}),
     };
+
+    return building
+      ? { ...estimation, diagnostic: validateEstimation(estimation, building) }
+      : estimation;
   }
 
   /**
@@ -508,6 +515,7 @@ export class EnergyService implements IEnergyService {
           simulationResponse: customSimulation,
           simulated,
           matchStrategy,
+          building,
           validationNotes,
           referenceBaseline,
           auditCtx,
@@ -551,6 +559,7 @@ export class EnergyService implements IEnergyService {
         simulationResponse,
         simulated,
         matchStrategy,
+        building,
         auditCtx,
       });
       auditLog.info(

@@ -40,10 +40,11 @@ export function EnergyRenovationStep() {
     (measureId) => !renovation.isAnalysisEligibleMeasure(measureId),
   );
 
-  const canEvaluate = areSelectedPackagesReady(
-    selectedPackageIds,
-    packageFinancialInputs,
-  );
+  const isUnusableEstimation =
+    state.estimation?.diagnostic?.level === "unusable";
+  const canEvaluate =
+    !isUnusableEstimation &&
+    areSelectedPackagesReady(selectedPackageIds, packageFinancialInputs);
 
   // Single source of the cost-estimation pre-pass; PackageSelector is rendered
   // here, so this keeps exactly one hook instance / effect.
@@ -78,6 +79,7 @@ export function EnergyRenovationStep() {
   const handleEvaluate = async () => {
     if (
       !state.estimation ||
+      isUnusableEstimation ||
       gasTariff.isLoading ||
       electricityTariff.isLoading ||
       gasTariff.eurPerKwh === null ||

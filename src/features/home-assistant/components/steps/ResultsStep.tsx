@@ -44,7 +44,6 @@ import { ErrorAlert, StepNavigation } from "../shared";
 import classes from "../results/ResultsLayout.module.css";
 import shared from "../../../../components/shared/ResultsLayout.module.css";
 import type { ScenarioId } from "../../context/types";
-import { validateEstimation } from "../../../../services/estimationValidation";
 import { LineageLink } from "../../../lineage";
 
 const PACKAGE_DETAILS = "package-details";
@@ -186,9 +185,7 @@ export function ResultsStep() {
   // with a structured diagnostic; low-confidence matches render below as a
   // yellow banner above the recommendation while the rest of the screen still
   // works. We compute this once per render — validateEstimation is pure.
-  const estimationDiagnostic = state.estimation
-    ? validateEstimation(state.estimation, state.building)
-    : null;
+  const estimationDiagnostic = state.estimation?.diagnostic ?? null;
 
   if (scenarios.length === 0) {
     return (

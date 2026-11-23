@@ -22,7 +22,6 @@ vi.mock("../../../src/api", () => ({
 }));
 
 import { EnergyService } from "../../../src/services/EnergyService";
-import { validateEstimation } from "../../../src/services/estimationValidation";
 import { simulatedFloorArea } from "../../../src/services/simulatedBuilding";
 import { surfaceAreasFromBui } from "../../../src/utils/archetypeModifier";
 
@@ -453,8 +452,6 @@ describe("EnergyService", () => {
       "Norway",
     );
     expect(estimation.matchStrategy).toBe("other-country");
-    expect(validateEstimation(estimation, norwegianBuilding).level).toBe(
-      "low-confidence",
-    );
+    expect(estimation.diagnostic?.level).toBe("low-confidence");
   });
 });

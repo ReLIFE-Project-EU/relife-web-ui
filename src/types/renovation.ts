@@ -79,6 +79,8 @@ export interface EstimationResult {
 
   /** How EnergyService selected the archetype; feeds the audit log and `validateEstimation`. */
   matchStrategy: import("../services/archetypeMatching").ArchetypeMatchStrategy;
+
+  diagnostic?: import("../services/estimationValidation").EstimationDiagnostic;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

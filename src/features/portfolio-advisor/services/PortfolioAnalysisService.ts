@@ -212,7 +212,8 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
     // or risk-assessment calls are made — and return a structured rejection.
     // Low-confidence estimates continue through the pipeline; the diagnostic
     // is surfaced in the UI by reading the estimation's matchStrategy directly.
-    const diagnostic = validateEstimation(estimation, buildingInfo);
+    const diagnostic =
+      estimation.diagnostic ?? validateEstimation(estimation, buildingInfo);
     if (diagnostic.level === "unusable") {
       auditLog.warn(
         "portfolio",
