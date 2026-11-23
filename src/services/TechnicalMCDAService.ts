@@ -62,10 +62,33 @@ const BASE_NEUTRALIZED_KPI_KEYS: McdaKpiKey[] = [
   "st_coverage_kpi",
 ];
 
+const MIN_PACKAGES_TO_RANK = 2;
+
+export type CannotRankReason = "missing-health-data" | "too-few-packages";
+
 export interface RankingScenarioStatus {
   scenario: RenovationScenario;
   eligible: boolean;
   reason: string | null;
+}
+
+export function getCannotRankReason(
+  scenarios: RenovationScenario[],
+  financialResults: Record<ScenarioId, FinancialResults>,
+): CannotRankReason | null {
+  const hasBaseline = scenarios.some((scenario) => scenario.id === "current");
+  const renovationScenarios = scenarios.filter(
+    (scenario) => scenario.id !== "current",
+  );
+  if (!hasCompleteHealthImpactData(renovationScenarios)) {
+    return "missing-health-data";
+  }
+  const eligibleCount = hasBaseline
+    ? getRankingScenarioStatuses(renovationScenarios, financialResults).filter(
+        (status) => status.eligible,
+      ).length
+    : 0;
+  return eligibleCount < MIN_PACKAGES_TO_RANK ? "too-few-packages" : null;
 }
 
 export class TechnicalMCDAService implements IMCDAService {
@@ -79,10 +102,9 @@ export class TechnicalMCDAService implements IMCDAService {
     personaId: string,
     auditCtx?: AuditCtx,
   ): Promise<MCDARankingResult[]> {
-    const renovationScenarios = scenarios.filter(
-      (scenario) => scenario.id !== "current",
-    );
-    if (!hasCompleteHealthImpactData(renovationScenarios)) {
+    if (
+      getCannotRankReason(scenarios, financialResults) === "missing-health-data"
+    ) {
       auditLog.warn(
         "mcda",
         "mcda.rank.unavailable",
@@ -94,7 +116,7 @@ export class TechnicalMCDAService implements IMCDAService {
       );
     }
 
-    const request = buildMcdaTopsisRequest(
+    const { request, neutralizedKpis } = prepareMcdaTopsisRequest(
       scenarios,
       financialResults,
       personaId,
@@ -113,17 +135,6 @@ export class TechnicalMCDAService implements IMCDAService {
       auditCtx,
     );
 
-    const rankableScenarios = getRankingScenarioStatuses(
-      scenarios,
-      financialResults,
-    )
-      .filter((status) => status.eligible)
-      .map((status) => status.scenario);
-    const neutralizedKpis = resolveNeutralizedKpiKeys(
-      rankableScenarios,
-      financialResults,
-    );
-
     auditLog.debug(
       "mcda",
       "mcda.kpi.mapping",
@@ -137,7 +148,7 @@ export class TechnicalMCDAService implements IMCDAService {
       auditCtx,
     );
 
-    if (request.technologies.length < 2) {
+    if (request.technologies.length < MIN_PACKAGES_TO_RANK) {
       auditLog.info(
         "mcda",
         "mcda.rank.end",
@@ -195,6 +206,15 @@ export function buildMcdaTopsisRequest(
   financialResults: Record<ScenarioId, FinancialResults>,
   personaId: string,
 ): McdaTopsisRequest {
+  return prepareMcdaTopsisRequest(scenarios, financialResults, personaId)
+    .request;
+}
+
+function prepareMcdaTopsisRequest(
+  scenarios: RenovationScenario[],
+  financialResults: Record<ScenarioId, FinancialResults>,
+  personaId: string,
+): { request: McdaTopsisRequest; neutralizedKpis: McdaKpiKey[] } {
   const profile = mapPersonaToProfile(personaId);
   const baselineScenario = scenarios.find(
     (scenario) => scenario.id === "current",
@@ -213,7 +233,7 @@ export function buildMcdaTopsisRequest(
   )
     .filter((status) => status.eligible)
     .map((status) => status.scenario);
-  const neutralizedKeys = resolveNeutralizedKpiKeys(
+  const neutralizedKpis = resolveNeutralizedKpiKeys(
     rankableScenarios,
     financialResults,
   );
@@ -223,20 +243,23 @@ export function buildMcdaTopsisRequest(
       financialResults[scenario.id],
     );
     // A neutralized KPI only drops out of TOPSIS if every technology sends 0.
-    for (const key of neutralizedKeys) technology[key] = 0;
+    for (const key of neutralizedKpis) technology[key] = 0;
     return technology;
   });
 
   return {
-    profile,
-    technologies,
-    mins_maxes:
-      technologies.length > 0
-        ? createMcdaMinsMaxes(technologies, neutralizedKeys)
-        : createMcdaMinsMaxes(
-            [deriveTechnologyKpis(baselineScenario, undefined)],
-            neutralizedKeys,
-          ),
+    neutralizedKpis,
+    request: {
+      profile,
+      technologies,
+      mins_maxes:
+        technologies.length > 0
+          ? createMcdaMinsMaxes(technologies, neutralizedKpis)
+          : createMcdaMinsMaxes(
+              [deriveTechnologyKpis(baselineScenario, undefined)],
+              neutralizedKpis,
+            ),
+    },
   };
 }
 

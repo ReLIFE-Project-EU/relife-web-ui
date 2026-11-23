@@ -1,38 +1,37 @@
-import type { MCDARankingResult, ScenarioId } from "../../context/types";
+import {
+  getCannotRankReason,
+  type CannotRankReason,
+} from "../../../../services/TechnicalMCDAService";
+import type {
+  FinancialResults,
+  MCDARankingResult,
+  RenovationScenario,
+  ScenarioId,
+} from "../../context/types";
 
 /** What the results screen knows about the recommendation, in one value. */
 export type RankingStatus =
   /** `stale` while a newer ranking is being computed. */
   | { kind: "ready"; ranking: MCDARankingResult[]; stale: boolean }
   | { kind: "loading" }
-  | { kind: "cannot-rank"; reason: "too-few-packages" | "missing-health-data" }
+  | { kind: "cannot-rank"; reason: CannotRankReason }
   | { kind: "failed"; message: string };
 
 interface RankingInputs {
+  scenarios: RenovationScenario[];
+  financialResults: Record<ScenarioId, FinancialResults>;
   ranking: MCDARankingResult[] | null;
   isRanking: boolean;
   error: string | null;
-  healthImpactAvailable: boolean;
-  eligiblePackageCount: number;
-}
-
-const MIN_PACKAGES_TO_RANK = 2;
-
-export function canRank(
-  inputs: Pick<RankingInputs, "healthImpactAvailable" | "eligiblePackageCount">,
-): boolean {
-  return (
-    inputs.healthImpactAvailable &&
-    inputs.eligiblePackageCount >= MIN_PACKAGES_TO_RANK
-  );
 }
 
 export function deriveRankingStatus(inputs: RankingInputs): RankingStatus {
-  if (!inputs.healthImpactAvailable) {
-    return { kind: "cannot-rank", reason: "missing-health-data" };
-  }
-  if (inputs.eligiblePackageCount < MIN_PACKAGES_TO_RANK) {
-    return { kind: "cannot-rank", reason: "too-few-packages" };
+  const cannotRankReason = getCannotRankReason(
+    inputs.scenarios,
+    inputs.financialResults,
+  );
+  if (cannotRankReason) {
+    return { kind: "cannot-rank", reason: cannotRankReason };
   }
   if (inputs.error) return { kind: "failed", message: inputs.error };
   if (inputs.ranking && inputs.ranking.length > 0) {

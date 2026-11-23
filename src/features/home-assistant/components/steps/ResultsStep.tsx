@@ -20,10 +20,6 @@ import {
 import { IconLayoutGrid, IconTable } from "@tabler/icons-react";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
-import {
-  getRankingScenarioStatuses,
-  hasCompleteHealthImpactData,
-} from "../../../../services/TechnicalMCDAService";
 import { readMetric } from "../../../../services/appraisalReadout";
 import { appraisedFigures } from "../../../../services/savingsState";
 import { CashFlowChart } from "../results/CashFlowChart";
@@ -35,7 +31,6 @@ import { RecommendationHero } from "../results/RecommendationHero";
 import { ScenarioTabs } from "../results/ScenarioTabs";
 import { getEffectiveDetailScenarioId } from "../results/financialSelection";
 import {
-  canRank,
   deriveRankingStatus,
   orderByRank,
   rankingOf,
@@ -75,26 +70,14 @@ export function ResultsStep() {
   );
   const personas = mcda.getPersonas();
 
-  const rankingStatuses = getRankingScenarioStatuses(
-    renovationScenarios,
-    financialResults,
-  );
-  const eligibleScenarios = rankingStatuses
-    .filter((status) => status.eligible)
-    .map((status) => status.scenario);
-  const healthImpactAvailable =
-    hasCompleteHealthImpactData(renovationScenarios);
-  const rankingInputs = {
-    healthImpactAvailable,
-    eligiblePackageCount: currentScenario ? eligibleScenarios.length : 0,
-  };
-  const rankable = canRank(rankingInputs);
   const rankingStatus = deriveRankingStatus({
-    ...rankingInputs,
+    scenarios,
+    financialResults,
     ranking: mcdaRanking,
     isRanking,
     error: state.error,
   });
+  const rankable = rankingStatus.kind !== "cannot-rank";
   const ranking = rankingOf(rankingStatus);
   // One package order for every surface on the screen.
   const rankedScenarios = useMemo(
