@@ -468,6 +468,15 @@ export const simulationLocationSourceLabels = {
   catalogue: "Archetype catalogue location",
 } as const;
 
+export const climateZoneLabels = {
+  dry: "Dry most of the year",
+  "hot-dry-summer": "Hot, dry summers",
+  "warm-dry-summer": "Warm, dry summers",
+  "mild-winter": "Mild winters with rain in all seasons",
+  "cold-winter": "Cold winters and warm summers",
+  "long-winter": "Long, cold winters",
+} as const;
+
 export const measureEffectProfiles: Record<
   RenovationMeasureId,
   MeasureEffectProfile
