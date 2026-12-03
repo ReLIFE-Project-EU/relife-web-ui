@@ -40,8 +40,8 @@ export interface EuropeanCountryPolygonFeature
   bbox: [number, number, number, number];
 }
 
-// Generated from Natural Earth 50M country polygons, with GISCO 20M used for Cyprus
-// and one vertex added to Sweden so Forecasting's catalogue point falls inside.
+// Generated from Natural Earth 50M country polygons, with GISCO 20M used for Cyprus.
+// Extra coastal vertices keep Forecasting catalogue points inside Portugal and Sweden.
 export const EU27_COUNTRY_POLYGONS: EuropeanCountryPolygonFeature[] = [
   {
     type: "Feature",
@@ -7883,6 +7883,7 @@ export const EU27_COUNTRY_POLYGONS: EuropeanCountryPolygonFeature[] = [
             [-8.9543, 39.0161],
             [-9.091, 38.8347],
             [-9.1358, 38.7428],
+            [-9.1467, 38.7243],
             [-9.2523, 38.7128],
             [-9.3567, 38.6979],
             [-9.4102, 38.7075],
@@ -8748,6 +8749,7 @@ export const EU27_COUNTRY_POLYGONS: EuropeanCountryPolygonFeature[] = [
             [18.1636, 59.4304],
             [17.9643, 59.3594],
             [17.9798, 59.3291],
+            [18.0664, 59.3245],
             [18.1326, 59.3162],
             [18.2105, 59.3314],
             [18.2705, 59.3671],
