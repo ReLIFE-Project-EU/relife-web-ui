@@ -41,6 +41,7 @@ const estimation: EstimationResult = {
     bui: wallOnlyBui(100),
     modeledFloorArea: 100,
   },
+  simulationLocation: { lat: 0, lng: 0, source: "catalogue" },
   matchStrategy: ArchetypeMatchStrategy.USER_SELECTED,
 };
 

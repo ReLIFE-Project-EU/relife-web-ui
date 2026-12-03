@@ -45,6 +45,7 @@ function makeEstimation(
       } as unknown as BuildingPayload,
       modeledFloorArea: archetypeFloorArea,
     },
+    simulationLocation: { lat: 0, lng: 0, source: "catalogue" },
     matchStrategy: strategy,
   };
 }

@@ -44,6 +44,7 @@ function services() {
           } as unknown as BuildingPayload,
           modeledFloorArea: 250,
         },
+        simulationLocation: { lat: 0, lng: 0, source: "catalogue" as const },
         matchStrategy: ArchetypeMatchStrategy.USER_SELECTED,
       })),
     },

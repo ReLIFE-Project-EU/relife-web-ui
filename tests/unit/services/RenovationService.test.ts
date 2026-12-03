@@ -137,6 +137,7 @@ function estimationFrom(baselineRun: ECMScenario): EstimationResult {
   return {
     baseline: reduceEcmRun(baselineRun, mockSimulated),
     simulated: mockSimulated,
+    simulationLocation: { lat: 0, lng: 0, source: "catalogue" },
     matchStrategy: ArchetypeMatchStrategy.EXACT_FULL,
   };
 }

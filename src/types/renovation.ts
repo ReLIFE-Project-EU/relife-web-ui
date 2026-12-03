@@ -77,6 +77,9 @@ export interface EstimationResult {
   /** The building Forecasting ran and the modeled home it stands for. */
   simulated: import("../services/simulatedBuilding").SimulatedBuilding;
 
+  /** Where the building was simulated, with that point's climate zone. */
+  simulationLocation: import("../services/simulatedBuilding").SimulationLocation;
+
   /** How EnergyService selected the archetype; feeds the audit log and `validateEstimation`. */
   matchStrategy: import("../services/archetypeMatching").ArchetypeMatchStrategy;
 

@@ -8,6 +8,7 @@
  */
 
 import type { BuildingPayload } from "../types/archetype";
+import type { ClimateZone } from "../utils/geo/climateZoneDetector.ts";
 import {
   applyFloorAreaModification,
   surfaceAreasFromBui,
@@ -35,6 +36,8 @@ export type SimulationLocationSource = "user" | "catalogue";
 
 export type SimulationLocation = Coordinates & {
   source: SimulationLocationSource;
+  /** Absent when the point is outside every zone or the zones failed to load. */
+  zone?: ClimateZone;
 };
 
 /** Where a building is simulated: the user's location when given, else the catalogue's. */
