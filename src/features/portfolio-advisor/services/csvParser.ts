@@ -130,13 +130,19 @@ export function parseCSV(text: string): CSVParseResult {
     const name = values[colIndex("building_name")]?.trim();
     if (!name) rowErrors.push(`Row ${rowNum}: building_name is empty.`);
 
-    const lat = parseStrictFloat(values[colIndex("lat")]) ?? NaN;
-    if (isNaN(lat) || lat < -90 || lat > 90) {
+    // Both blank: no location given, so the archetype's catalogue location applies.
+    const hasAnyCoordinate =
+      !!values[colIndex("lat")]?.trim() || !!values[colIndex("lng")]?.trim();
+    const lat = hasAnyCoordinate
+      ? parseStrictFloat(values[colIndex("lat")])
+      : null;
+    const lng = hasAnyCoordinate
+      ? parseStrictFloat(values[colIndex("lng")])
+      : null;
+    if (hasAnyCoordinate && (lat === null || lat < -90 || lat > 90)) {
       rowErrors.push(`Row ${rowNum}: lat must be a number between -90 and 90.`);
     }
-
-    const lng = parseStrictFloat(values[colIndex("lng")]) ?? NaN;
-    if (isNaN(lng) || lng < -180 || lng > 180) {
+    if (hasAnyCoordinate && (lng === null || lng < -180 || lng > 180)) {
       rowErrors.push(
         `Row ${rowNum}: lng must be a number between -180 and 180.`,
       );

@@ -43,11 +43,13 @@ const CSV_COLUMN_DETAILS: Record<
     example: "Milan Central Office Block",
   },
   lat: {
-    description: "Latitude in decimal degrees between -90 and 90.",
+    description:
+      "Latitude in decimal degrees between -90 and 90. Leave lat and lng both blank to simulate at the archetype's catalogue location.",
     example: "40.4168",
   },
   lng: {
-    description: "Longitude in decimal degrees between -180 and 180.",
+    description:
+      "Longitude in decimal degrees between -180 and 180. Leave lat and lng both blank to simulate at the archetype's catalogue location.",
     example: "-3.7038",
   },
   category: {
