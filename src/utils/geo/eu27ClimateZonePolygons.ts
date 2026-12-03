@@ -4,6 +4,170 @@ import type {
   EuropeanCountryGeometry,
   SupportedEUCountryCode,
 } from "./eu27CountryPolygons";
+import type { Coordinates } from "./europeanCountryDetector";
+
+/**
+ * Index by country code and climate zone when a building's coordinates are unknown.
+ * The national capital represents its own zone. In the other zones, choose the
+ * most populous settlement whose centre is inside both polygons. Compare reported
+ * settlement populations, using local census or register figures where needed.
+ * A named village or resort can represent a zone without a city centre.
+ * Coordinates are from GeoNames (https://www.geonames.org/export/, CC BY 4.0,
+ * https://creativecommons.org/licenses/by/4.0/) except where credited below.
+ */
+export const EU27_CLIMATE_ZONE_REPRESENTATIVE_CITIES: Record<
+  SupportedEUCountryCode,
+  Partial<
+    Record<keyof typeof climateZoneLabels, Coordinates & { name: string }>
+  >
+> = {
+  AT: {
+    "mild-winter": { name: "Vienna", lat: 48.20849, lng: 16.37208 },
+    "cold-winter": { name: "Graz", lat: 47.06733, lng: 15.44197 },
+    "long-winter": {
+      name: "Neustift im Stubaital",
+      lat: 47.11667,
+      lng: 11.31667,
+    },
+  },
+  BE: {
+    "mild-winter": { name: "Brussels", lat: 50.85045, lng: 4.34878 },
+  },
+  BG: {
+    dry: { name: "Varna", lat: 43.21912, lng: 27.91024 },
+    "hot-dry-summer": { name: "Kardzhali", lat: 41.64502, lng: 25.36578 },
+    "warm-dry-summer": { name: "Gorno Kapinovo", lat: 41.27165, lng: 25.25119 },
+    "mild-winter": { name: "Sofia", lat: 42.69751, lng: 23.32415 },
+    "cold-winter": { name: "Pernik", lat: 42.59671, lng: 23.03318 },
+  },
+  CY: {
+    dry: { name: "Nicosia", lat: 35.17284, lng: 33.35397 },
+    "hot-dry-summer": { name: "Limassol", lat: 34.68406, lng: 33.03794 },
+    "warm-dry-summer": { name: "Pródromos", lat: 34.94875, lng: 32.83097 },
+  },
+  CZ: {
+    dry: { name: "Prosiměřice", lat: 48.9027, lng: 16.19196 },
+    "mild-winter": { name: "Prague", lat: 50.08804, lng: 14.42076 },
+    "cold-winter": { name: "Brno", lat: 49.19522, lng: 16.60796 },
+    "long-winter": { name: "Špindlerův Mlýn", lat: 50.72615, lng: 15.60944 },
+  },
+  DE: {
+    dry: { name: "Leuna", lat: 51.31783, lng: 12.01589 },
+    "mild-winter": { name: "Berlin", lat: 52.52437, lng: 13.41053 },
+    "cold-winter": { name: "Regensburg", lat: 49.01513, lng: 12.10161 },
+    "long-winter": {
+      name: "Kurort Oberwiesenthal",
+      lat: 50.41943,
+      lng: 12.96836,
+    },
+  },
+  DK: {
+    "mild-winter": { name: "Copenhagen", lat: 55.6805, lng: 12.5615 },
+  },
+  EE: {
+    "cold-winter": { name: "Tallinn", lat: 59.43696, lng: 24.75353 },
+  },
+  ES: {
+    dry: { name: "Madrid", lat: 40.4165, lng: -3.70256 },
+    "hot-dry-summer": { name: "Sevilla", lat: 37.38283, lng: -5.97317 },
+    "warm-dry-summer": { name: "Vigo", lat: 42.23282, lng: -8.72264 },
+    "mild-winter": { name: "Bilbao", lat: 43.26271, lng: -2.92528 },
+    "cold-winter": { name: "Vielha", lat: 42.70196, lng: 0.79556 },
+    "long-winter": { name: "Arties", lat: 42.7006, lng: 0.87088 },
+  },
+  FI: {
+    "cold-winter": { name: "Helsinki", lat: 60.16952, lng: 24.93545 },
+    "long-winter": { name: "Oulu", lat: 65.01236, lng: 25.46816 },
+  },
+  FR: {
+    dry: { name: "Marseille", lat: 43.29695, lng: 5.38107 },
+    "hot-dry-summer": { name: "Nice", lat: 43.70313, lng: 7.26608 },
+    "warm-dry-summer": { name: "Corte", lat: 42.30956, lng: 9.14917 },
+    "mild-winter": { name: "Paris", lat: 48.85341, lng: 2.3488 },
+    "cold-winter": { name: "Briançon", lat: 44.89978, lng: 6.64201 },
+    "long-winter": { name: "Méribel", lat: 45.41497, lng: 6.565 },
+  },
+  GR: {
+    dry: { name: "Thessaloníki", lat: 40.64072, lng: 22.93493 },
+    "hot-dry-summer": { name: "Athens", lat: 37.98376, lng: 23.72784 },
+    "warm-dry-summer": { name: "Karpenísi", lat: 38.91218, lng: 21.79836 },
+    "mild-winter": { name: "Kozáni", lat: 40.29931, lng: 21.78984 },
+    "cold-winter": { name: "Livádi", lat: 40.12625, lng: 22.15753 },
+    "long-winter": { name: "Vrysopoyles", lat: 40.03682, lng: 22.33598 },
+  },
+  HR: {
+    "hot-dry-summer": { name: "Šibenik", lat: 43.73429, lng: 15.8942 },
+    "warm-dry-summer": { name: "Gornje Sitno", lat: 43.51722, lng: 16.61028 },
+    "mild-winter": { name: "Zagreb", lat: 45.81444, lng: 15.97798 },
+    "cold-winter": { name: "Delnice", lat: 45.40083, lng: 14.79972 },
+  },
+  HU: {
+    "mild-winter": { name: "Szeged", lat: 46.253, lng: 20.14824 },
+    "cold-winter": { name: "Budapest", lat: 47.49835, lng: 19.04045 },
+  },
+  IE: {
+    "mild-winter": { name: "Dublin", lat: 53.33306, lng: -6.24889 },
+  },
+  IT: {
+    dry: { name: "Bari", lat: 41.12066, lng: 16.86982 },
+    "hot-dry-summer": { name: "Rome", lat: 41.89193, lng: 12.51133 },
+    "warm-dry-summer": {
+      name: "San Giovanni in Fiore",
+      lat: 39.25446,
+      lng: 16.69699,
+    },
+    "mild-winter": { name: "Milan", lat: 45.46427, lng: 9.18951 },
+    "cold-winter": { name: "Bressanone", lat: 46.71503, lng: 11.65598 },
+    "long-winter": { name: "Livigno", lat: 46.5363, lng: 10.13348 },
+  },
+  LT: {
+    "cold-winter": { name: "Vilnius", lat: 54.68916, lng: 25.2798 },
+  },
+  LU: {
+    "mild-winter": { name: "Luxembourg", lat: 49.60982, lng: 6.13268 },
+  },
+  LV: {
+    "cold-winter": { name: "Riga", lat: 56.946, lng: 24.10589 },
+  },
+  MT: {
+    "hot-dry-summer": { name: "Valletta", lat: 35.89968, lng: 14.5148 },
+  },
+  NL: {
+    "mild-winter": { name: "Amsterdam", lat: 52.37403, lng: 4.88969 },
+  },
+  PL: {
+    "mild-winter": { name: "Szczecin", lat: 53.42894, lng: 14.55302 },
+    "cold-winter": { name: "Warsaw", lat: 52.22977, lng: 21.01178 },
+    "long-winter": { name: "Jakuszyce", lat: 50.81877, lng: 15.43533 },
+  },
+  PT: {
+    dry: { name: "Horta da Vilariça", lat: 41.23239, lng: -7.12248 },
+    "hot-dry-summer": { name: "Coimbra", lat: 40.20686, lng: -8.41996 },
+    "warm-dry-summer": { name: "Lisbon", lat: 38.72509, lng: -9.1498 },
+    "mild-winter": { name: "Horta", lat: 38.53737, lng: -28.62615 },
+  },
+  RO: {
+    dry: { name: "Constanţa", lat: 44.18073, lng: 28.63432 },
+    "mild-winter": { name: "Timişoara", lat: 45.75372, lng: 21.22571 },
+    "cold-winter": { name: "Bucharest", lat: 44.43225, lng: 26.10626 },
+    "long-winter": { name: "Gura Haitii", lat: 47.19726, lng: 25.26376 },
+  },
+  SE: {
+    "mild-winter": { name: "Gothenburg", lat: 57.70716, lng: 11.96679 },
+    "cold-winter": { name: "Stockholm", lat: 59.3241, lng: 18.0663 },
+    "long-winter": { name: "Östersund", lat: 63.1792, lng: 14.63566 },
+  },
+  SI: {
+    "mild-winter": { name: "Ljubljana", lat: 46.05108, lng: 14.50513 },
+    "cold-winter": { name: "Maribor", lat: 46.55583, lng: 15.64593 },
+    "long-winter": { name: "Podveža", lat: 46.34844, lng: 14.68802 },
+  },
+  SK: {
+    "mild-winter": { name: "Bratislava", lat: 48.14816, lng: 17.10674 },
+    "cold-winter": { name: "Košice", lat: 48.71441, lng: 21.25802 },
+    "long-winter": { name: "Telgárt", lat: 48.85156, lng: 20.18849 },
+  },
+};
 
 /** Climate codes in the Beck et al. (2023) raster legend. */
 export type KoppenGeigerClass =

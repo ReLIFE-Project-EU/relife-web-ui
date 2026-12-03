@@ -1,7 +1,10 @@
 import booleanPointInPolygon from "@turf/boolean-point-in-polygon";
 import type { Position } from "geojson";
 import { describe, expect, it } from "vitest";
-import { EU27_CLIMATE_ZONE_POLYGONS } from "../../../src/utils/geo/eu27ClimateZonePolygons";
+import {
+  EU27_CLIMATE_ZONE_POLYGONS,
+  EU27_CLIMATE_ZONE_REPRESENTATIVE_CITIES,
+} from "../../../src/utils/geo/eu27ClimateZonePolygons";
 import { detectEuropeanCountryCode } from "../../../src/utils/geo/europeanCountryDetector";
 import {
   EU27_COUNTRY_POLYGONS,
@@ -33,6 +36,15 @@ function footprintArea(geometry: EuropeanCountryGeometry) {
 }
 
 describe("EU-27 climate zones", () => {
+  it("provides a stand-in for every mapped country and zone", () => {
+    for (const { properties } of EU27_CLIMATE_ZONE_POLYGONS) {
+      expect(
+        EU27_CLIMATE_ZONE_REPRESENTATIVE_CITIES[properties.iso2],
+        properties.iso2,
+      ).toHaveProperty(properties.zone);
+    }
+  });
+
   it("preserves each country's area, islands and holes", () => {
     for (const country of EU27_COUNTRY_POLYGONS) {
       const { iso2 } = country.properties;
@@ -101,6 +113,19 @@ describe("EU-27 climate zones", () => {
   });
 
   it.each([
+    ...Object.entries(EU27_CLIMATE_ZONE_REPRESENTATIVE_CITIES).flatMap(
+      ([iso2, cities]) =>
+        Object.entries(cities).map(
+          ([zone, { name, lng, lat }]) =>
+            [
+              `${name} (${iso2} ${zone} stand-in)`,
+              lng,
+              lat,
+              iso2,
+              zone,
+            ] as const,
+        ),
+    ),
     ["Dublin", -6.2603, 53.3498, "IE", "mild-winter"],
     ["Almería", -2.46, 36.84, "ES", "dry"],
     ["Elvas", -7.16, 38.88, "PT", "hot-dry-summer"],
