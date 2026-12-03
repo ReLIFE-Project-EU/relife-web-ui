@@ -14,6 +14,7 @@ export { ReadingText } from "./ReadingText";
 export { RangeIndicator } from "./RangeIndicator";
 export type { RangeIndicatorProps } from "./RangeIndicator";
 export { SelectionSummaryPanel } from "./SelectionSummaryPanel";
+export { SimulationLocationBadges } from "./SimulationLocationBadges";
 export type { SelectionSummaryItem } from "./SelectionSummaryPanel";
 export { StepNavigation } from "./StepNavigation";
 export { StepProgressFooter } from "./StepProgressFooter";

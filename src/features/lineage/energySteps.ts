@@ -1,4 +1,5 @@
 import {
+  climateZoneLabels,
   relifeConcepts,
   simulationLocationSourceLabels,
 } from "../../constants/relifeConcepts";
@@ -353,9 +354,15 @@ export function referenceStep(events: AuditEvent[]): LineageStep | null {
           },
           {
             label: "Location (lat, lon)",
-            values: [
-              `${location.lat}, ${location.lng} · ${simulationLocationSourceLabels[location.source]}`,
-            ],
+            values: [`${location.lat}, ${location.lng}`],
+          },
+          {
+            label: "Location source",
+            values: [simulationLocationSourceLabels[location.source]],
+          },
+          {
+            label: "Climate",
+            values: [location.zone && climateZoneLabels[location.zone]],
           },
         ],
         "Archetype",

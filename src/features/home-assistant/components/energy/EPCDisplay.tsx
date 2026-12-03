@@ -3,10 +3,14 @@
  * Shows the key baseline energy metrics.
  */
 
-import { Card, SimpleGrid, Stack, Title } from "@mantine/core";
+import { Card, Group, SimpleGrid, Stack, Title } from "@mantine/core";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { formatEnergyPerYear } from "../../utils/formatters";
-import { ConceptMetricCard, ReferenceAdjustedComparisonCard } from "../shared";
+import {
+  ConceptMetricCard,
+  ReferenceAdjustedComparisonCard,
+  SimulationLocationBadges,
+} from "../shared";
 
 export function EPCDisplay() {
   const { state } = useHomeAssistant();
@@ -24,7 +28,12 @@ export function EPCDisplay() {
 
       <Card withBorder radius="md" p="lg">
         <Stack gap="lg">
-          <Title order={3}>Energy overview</Title>
+          <Group justify="space-between" align="center" gap="sm">
+            <Title order={3}>Energy overview</Title>
+            <SimulationLocationBadges
+              location={estimation.simulationLocation}
+            />
+          </Group>
 
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             <ConceptMetricCard
