@@ -184,8 +184,8 @@ const stubArchetypeDetails: ArchetypeDetails = {
 
 const unmodifiedBuilding: BuildingInfo = {
   country: "Greece",
-  lat: 37.98,
-  lng: 23.73,
+  lat: null,
+  lng: null,
   buildingType: "SFH",
   constructionPeriod: "1961-1980",
   floorArea: 100,
@@ -399,6 +399,47 @@ describe("EnergyService", () => {
     );
   });
 
+  // Guards the request shape Forecasting needs to simulate away from the catalogue point.
+  test("a building with a user location is simulated there, on the catalogue system and settings", async () => {
+    const pinned = { ...unmodifiedBuilding, lat: 40.64, lng: 22.94 };
+
+    const estimation = await service.estimateEPC(pinned);
+
+    // Still the same archetype: a location is not an adjustment.
+    expect(estimation.simulated.adjustment).toBeUndefined();
+    expect(mockValidateCustomBuilding).not.toHaveBeenCalled();
+    expect(mockSimulateECM).toHaveBeenCalledWith({
+      bui: {
+        ...realisticBui,
+        building: {
+          ...realisticBui.building,
+          latitude: 40.64,
+          longitude: 22.94,
+        },
+      },
+      system: realisticSystem,
+      uni11300Config: stubArchetypeDetails.uni11300Config,
+      baseline_only: true,
+    });
+  });
+
+  // Guards the baseline cache against serving one location's results for another.
+  test("one archetype at two locations runs two simulations", async () => {
+    await service.estimateEPC({
+      ...unmodifiedBuilding,
+      lat: 40.64,
+      lng: 22.94,
+    });
+    await service.estimateEPC({
+      ...unmodifiedBuilding,
+      lat: 35.34,
+      lng: 25.14,
+    });
+    await service.estimateEPC(unmodifiedBuilding);
+
+    expect(mockSimulateECM).toHaveBeenCalledTimes(3);
+  });
+
   test("modified path sends validated BUI to simulateCustomBuilding", async () => {
     const validatedBui = {
       ...realisticBui,
@@ -434,6 +475,8 @@ describe("EnergyService", () => {
     const norwegianBuilding: BuildingInfo = {
       ...unmodifiedBuilding,
       country: "Norway",
+      lat: 59.91,
+      lng: 10.75,
       selectedArchetype: undefined,
     };
     (

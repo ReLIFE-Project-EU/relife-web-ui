@@ -16,12 +16,54 @@ import { pvKwpFromRoofArea } from "./pvConfig.ts";
 
 export interface SimulatedBuilding {
   archetype: { category: string; country: string; name: string };
-  /** The BUI Forecasting ran: the catalogue one, or the validated adjusted one. */
+  /** The BUI Forecasting ran: the catalogue one, or the validated adjusted one, at the simulation location. */
   bui: BuildingPayload;
   /** Present for an adjusted archetype; sent with the custom ECM request. */
   adjustment?: { system: unknown; uni11300Config: unknown };
+  /** Present for an unadjusted archetype at the user's location: its own catalogue system and settings, sent with the BUI. */
+  atUserLocation?: { system: unknown; uni11300Config: unknown };
   /** Floor area of the modeled home (m²). */
   modeledFloorArea: number;
+}
+
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+export type SimulationLocationSource = "user" | "catalogue";
+
+export type SimulationLocation = Coordinates & {
+  source: SimulationLocationSource;
+};
+
+/** Where a building is simulated: the user's location when given, else the catalogue's. */
+export function simulationLocation(
+  catalogueBui: BuildingPayload,
+  userLocation: Coordinates | null,
+): SimulationLocation {
+  return userLocation
+    ? { ...userLocation, source: "user" }
+    : {
+        lat: catalogueBui.building.latitude,
+        lng: catalogueBui.building.longitude,
+        source: "catalogue",
+      };
+}
+
+/** The same building at other coordinates; Forecasting reads weather and solar data there. */
+export function buiAt(
+  bui: BuildingPayload,
+  location: Coordinates,
+): BuildingPayload {
+  return {
+    ...bui,
+    building: {
+      ...bui.building,
+      latitude: location.lat,
+      longitude: location.lng,
+    },
+  };
 }
 
 export function simulatedFloorArea(building: SimulatedBuilding): number {

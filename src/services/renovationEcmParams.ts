@@ -109,11 +109,13 @@ export function buildECMParams(
     }
   }
 
-  return adjustment
+  // Forecasting takes coordinates only inside a BUI, so both cases send the full building.
+  const sentWithBui = adjustment ?? simulated.atUserLocation;
+  return sentWithBui
     ? ({
         bui: simulated.bui,
-        system: adjustment.system,
-        uni11300Config: adjustment.uni11300Config,
+        system: sentWithBui.system,
+        uni11300Config: sentWithBui.uni11300Config,
         ...commonParams,
       } as ECMCustomBuildingParams)
     : ({

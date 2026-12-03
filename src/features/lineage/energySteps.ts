@@ -1,4 +1,7 @@
-import { relifeConcepts } from "../../constants/relifeConcepts";
+import {
+  relifeConcepts,
+  simulationLocationSourceLabels,
+} from "../../constants/relifeConcepts";
 import type { ConceptId } from "../../constants/relifeConcepts";
 import type { ArchetypeMatchStrategy } from "../../services/archetypeMatching";
 import type { BuildingModifications } from "../../types/archetype";
@@ -301,7 +304,7 @@ export function referenceStep(events: AuditEvent[]): LineageStep | null {
   const details = latest(events, "energy.archetype.details");
   if (!resolved || !details) return null;
 
-  const { catalogueBui, modifiedBui } = details;
+  const { catalogueBui, modifiedBui, simulationLocation: location } = details;
   const buildings = modifiedBui ? [catalogueBui, modifiedBui] : [catalogueBui];
   const envelopes = buildings.map(envelopeElementsFromBui);
   const setpoints = buildings.map(
@@ -351,7 +354,7 @@ export function referenceStep(events: AuditEvent[]): LineageStep | null {
           {
             label: "Location (lat, lon)",
             values: [
-              `${catalogueBui.building.latitude}, ${catalogueBui.building.longitude}`,
+              `${location.lat}, ${location.lng} · ${simulationLocationSourceLabels[location.source]}`,
             ],
           },
         ],

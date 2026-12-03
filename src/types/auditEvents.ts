@@ -6,6 +6,7 @@
  */
 
 import type { ArchetypeMatchStrategy } from "../services/archetypeMatching";
+import type { SimulationLocation } from "../services/simulatedBuilding";
 import type { BuildingModifications, BuildingPayload } from "./archetype";
 import type { DeliveredEnergyCarrierBreakdown } from "./energy";
 import type { ECMApplicationParams, UNI11300Summary } from "./forecasting";
@@ -30,6 +31,7 @@ export type AuditPayloads = {
     catalogueBui: BuildingPayload;
     modifiedBui: BuildingPayload | undefined;
     uni11300Config: unknown;
+    simulationLocation: SimulationLocation;
   };
   "energy.simulation.summary": Open<{
     basis: "archetype" | "custom";

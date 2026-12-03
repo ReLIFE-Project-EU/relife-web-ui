@@ -31,8 +31,11 @@ import {
 import { buildECMParams } from "./renovationEcmParams";
 import { reduceEcmRun, type ScenarioEnergy } from "./scenarioEnergy";
 import {
+  buiAt,
   energyScaleFactor,
   simulatedFloorArea,
+  simulationLocation,
+  type Coordinates,
   type SimulatedBuilding,
 } from "./simulatedBuilding";
 import type { IEnergyService, IBuildingService } from "./types";
@@ -111,6 +114,12 @@ async function simulateEcmBaseline(
   return baseline;
 }
 
+function userLocationOf(building: BuildingInfo): Coordinates | null {
+  return building.lat !== null && building.lng !== null
+    ? { lat: building.lat, lng: building.lng }
+    : null;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Service Implementation
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,18 +152,21 @@ export class EnergyService implements IEnergyService {
     }
   }
 
-  private getArchetypeSimulationCacheKey(params: {
-    category: string;
-    country: string;
-    name: string;
-  }): string {
-    return [params.category, params.country, params.name].join(":");
+  private getArchetypeSimulationCacheKey(simulated: SimulatedBuilding): string {
+    const { archetype, bui } = simulated;
+    return [
+      archetype.category,
+      archetype.country,
+      archetype.name,
+      bui.building.latitude,
+      bui.building.longitude,
+    ].join(":");
   }
 
   private simulateArchetype(
     simulated: SimulatedBuilding,
   ): Promise<ECMScenario> {
-    const cacheKey = this.getArchetypeSimulationCacheKey(simulated.archetype);
+    const cacheKey = this.getArchetypeSimulationCacheKey(simulated);
     const cachedPromise = this.archetypeSimulationCache.get(cacheKey);
 
     if (cachedPromise) {
@@ -226,9 +238,7 @@ export class EnergyService implements IEnergyService {
     const match = await this.buildingService.findMatchingArchetype(
       building.buildingType,
       building.constructionPeriod,
-      building.lat !== null && building.lng !== null
-        ? { lat: building.lat, lng: building.lng }
-        : null,
+      userLocationOf(building),
       building.country,
     );
     if (!match) {
@@ -431,6 +441,20 @@ export class EnergyService implements IEnergyService {
         name: archetype.name,
       };
       const modeledFloorArea = building.floorArea || DEFAULT_FLOOR_AREA;
+      const userLocation = userLocationOf(building);
+      const location = simulationLocation(archetypeDetails.bui, userLocation);
+      /** The unadjusted archetype where it is simulated; by name unless the user gave a location. */
+      const archetypeSimulated = (floorArea: number): SimulatedBuilding => ({
+        archetype: archetypeRef,
+        bui: buiAt(archetypeDetails.bui, location),
+        ...(userLocation && {
+          atUserLocation: {
+            system: archetypeDetails.system,
+            uni11300Config: archetypeDetails.uni11300Config,
+          },
+        }),
+        modeledFloorArea: floorArea,
+      });
       const modifications = building.modifications;
       const matchingGeometryOnly =
         modifications &&
@@ -452,10 +476,9 @@ export class EnergyService implements IEnergyService {
           );
         }
 
-        const { bui, system } = applyAllModifications(
-          archetypeDetails,
-          modifications,
-        );
+        const modified = applyAllModifications(archetypeDetails, modifications);
+        const bui = buiAt(modified.bui, location);
+        const { system } = modified;
         const validationResponse = await forecasting.validateCustomBuilding({
           bui,
           system,
@@ -472,6 +495,7 @@ export class EnergyService implements IEnergyService {
             catalogueBui: archetypeDetails.bui,
             modifiedBui: validatedBui as BuildingPayload,
             uni11300Config: archetypeDetails.uni11300Config,
+            simulationLocation: location,
           },
           auditCtx,
         );
@@ -486,12 +510,9 @@ export class EnergyService implements IEnergyService {
           modeledFloorArea,
         };
         // The catalogue archetype scaled to the same share of the home.
-        const reference: SimulatedBuilding = {
-          archetype: archetypeRef,
-          bui: archetypeDetails.bui,
-          modeledFloorArea:
-            archetypeDetails.floorArea * energyScaleFactor(simulated),
-        };
+        const reference = archetypeSimulated(
+          archetypeDetails.floorArea * energyScaleFactor(simulated),
+        );
 
         const [customSimulation, referenceSimulation] = await Promise.all([
           simulateEcmBaseline(simulated),
@@ -531,6 +552,7 @@ export class EnergyService implements IEnergyService {
             archetypeFloorArea: simulatedFloorArea(simulated),
             roofArea: surfaceAreasFromBui(simulated.bui).roofM2,
             modified: true,
+            simulationLocation: location,
           },
           auditCtx,
         );
@@ -544,15 +566,12 @@ export class EnergyService implements IEnergyService {
           catalogueBui: archetypeDetails.bui,
           modifiedBui: undefined,
           uni11300Config: archetypeDetails.uni11300Config,
+          simulationLocation: location,
         },
         auditCtx,
       );
 
-      const simulated: SimulatedBuilding = {
-        archetype: archetypeRef,
-        bui: archetypeDetails.bui,
-        modeledFloorArea,
-      };
+      const simulated = archetypeSimulated(modeledFloorArea);
       const simulationResponse = await this.simulateArchetype(simulated);
 
       const result = this.buildEstimationFromSimulation({
@@ -573,6 +592,7 @@ export class EnergyService implements IEnergyService {
           archetypeFloorArea: simulatedFloorArea(simulated),
           roofArea: surfaceAreasFromBui(simulated.bui).roofM2,
           modified: false,
+          simulationLocation: location,
         },
         auditCtx,
       );

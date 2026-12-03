@@ -463,6 +463,11 @@ const systemMeasureEffect = (
   ],
 });
 
+export const simulationLocationSourceLabels = {
+  user: "Your location",
+  catalogue: "Archetype catalogue location",
+} as const;
+
 export const measureEffectProfiles: Record<
   RenovationMeasureId,
   MeasureEffectProfile
