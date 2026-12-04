@@ -39,6 +39,9 @@ export const EU27_CLIMATE_ZONE_REPRESENTATIVE_CITIES: Record<
     "warm-dry-summer": { name: "Gorno Kapinovo", lat: 41.27165, lng: 25.25119 },
     "mild-winter": { name: "Sofia", lat: 42.69751, lng: 23.32415 },
     "cold-winter": { name: "Pernik", lat: 42.59671, lng: 23.03318 },
+    // Resort hotel coordinates from the Bulgarian Tourist Union's Malyovitsa listing.
+    // https://www.btsbg.org/file/154/download?token=mT8q3NVA#page=13
+    "long-winter": { name: "Malyovitsa", lat: 42.209732, lng: 23.389685 },
   },
   CY: {
     dry: { name: "Nicosia", lat: 35.17284, lng: 33.35397 },
