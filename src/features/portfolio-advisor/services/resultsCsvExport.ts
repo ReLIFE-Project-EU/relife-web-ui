@@ -10,6 +10,7 @@ import { serializeCsv, type CsvColumn } from "../../../utils/csvExport";
 import { getEnergyReduction } from "../../../utils/formatters";
 import { getCountryCode } from "../../../utils/countries";
 import { computeLifetimeCarbonKgCo2e } from "../../../services/carrierSavingsService";
+import { energyPerSquareMetre } from "../../../services/energyUtils";
 import {
   readMetric,
   readPooledPayback,
@@ -68,6 +69,54 @@ function statusLabel({ result }: BuildingExportRow): string {
   ];
 }
 
+/** One per-m² energy column: the yearly figure over the modeled floor area. */
+function perSquareMetreColumn(
+  key: string,
+  conceptId: ConceptId,
+  qualifier: "before" | "after",
+  annualEnergy: (r: BuildingExportRow) => number | undefined,
+): CsvColumn<BuildingExportRow> {
+  return {
+    key,
+    header: metricHeader(conceptId, {
+      qualifier,
+      unit: relifeConcepts["energy-intensity"].unit,
+    }),
+    value: (r) =>
+      energyPerSquareMetre(
+        annualEnergy(r),
+        r.result.estimation?.simulated.modeledFloorArea,
+      ),
+  };
+}
+
+const energyPerSquareMetreColumns: CsvColumn<BuildingExportRow>[] = [
+  perSquareMetreColumn(
+    "thermalBeforePerM2",
+    "annual-building-thermal-needs",
+    "before",
+    (r) => r.result.estimation?.baseline.thermalNeed,
+  ),
+  perSquareMetreColumn(
+    "thermalAfterPerM2",
+    "annual-building-thermal-needs",
+    "after",
+    (r) => renovatedOf(r.result)?.annualEnergyNeeds,
+  ),
+  perSquareMetreColumn(
+    "systemBeforePerM2",
+    "system-energy-consumption",
+    "before",
+    (r) => baselineScenarioOf(r.result)?.deliveredTotal,
+  ),
+  perSquareMetreColumn(
+    "systemAfterPerM2",
+    "system-energy-consumption",
+    "after",
+    (r) => renovatedOf(r.result)?.deliveredTotal,
+  ),
+];
+
 export const buildingExportColumns: CsvColumn<BuildingExportRow>[] = [
   { key: "name", header: "Building", value: (r) => r.building.name },
   { key: "status", header: "Status", value: statusLabel },
@@ -115,6 +164,7 @@ export const buildingExportColumns: CsvColumn<BuildingExportRow>[] = [
     header: metricHeader("system-energy-consumption", { qualifier: "after" }),
     value: (r) => renovatedOf(r.result)?.deliveredTotal,
   },
+  ...energyPerSquareMetreColumns,
   {
     key: "capex",
     header: metricHeader("investment"),

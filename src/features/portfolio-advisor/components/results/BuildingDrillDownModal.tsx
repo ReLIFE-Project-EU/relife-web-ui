@@ -46,6 +46,7 @@ import {
   getEnergyReduction,
 } from "../../../../utils/formatters";
 import { computeLifetimeCarbonKgCo2e } from "../../../../services/carrierSavingsService";
+import { energyPerSquareMetre } from "../../../../services/energyUtils";
 import { formatArchetypeName } from "../../../../utils/archetypeLabels";
 import { CashFlowChart } from "../../../../components/shared/CashFlowChart";
 import { baselineScenarioOf, renovatedOf } from "../../services/scenarioLookup";
@@ -91,6 +92,50 @@ function VerdictStat({
   );
 }
 
+/** A figure before and after renovation: the old value dimmed, then the new one. */
+function BeforeAfter({ before, after }: { before: string; after: string }) {
+  return (
+    <Group gap="xs" wrap="nowrap" align="baseline">
+      <Text span fz="md" fw={500} c="dimmed">
+        {before}
+      </Text>
+      <IconArrowRight size={14} color="var(--mantine-color-gray-5)" />
+      <Text span fz={20} fw={600}>
+        {after}
+      </Text>
+    </Group>
+  );
+}
+
+/** Tile with one energy figure per m² of floor area, before and after renovation. */
+function EnergyPerSquareMetreCard({
+  conceptId,
+  before,
+  after,
+  floorArea,
+}: {
+  conceptId: ConceptId;
+  before: number | undefined;
+  after: number | undefined;
+  floorArea: number | undefined;
+}) {
+  const beforePerM2 = energyPerSquareMetre(before, floorArea);
+  const afterPerM2 = energyPerSquareMetre(after, floorArea);
+  if (beforePerM2 === undefined || afterPerM2 === undefined) return null;
+  return (
+    <ConceptMetricCard
+      conceptId={conceptId}
+      value={
+        <BeforeAfter
+          before={formatNumber(beforePerM2)}
+          after={formatNumber(afterPerM2)}
+        />
+      }
+      footer={relifeConcepts["energy-intensity"].unit}
+    />
+  );
+}
+
 export function BuildingDrillDownModal({
   opened,
   onClose,
@@ -102,6 +147,7 @@ export function BuildingDrillDownModal({
   const renovated = result ? renovatedOf(result) : undefined;
   const baseline = result ? baselineScenarioOf(result) : undefined;
   const fr = result?.financialResults;
+  const floorArea = result?.estimation?.simulated.modeledFloorArea;
 
   const co2Before = baseline?.annualEmissionsTonCo2e;
   const co2After = renovated?.annualEmissionsTonCo2e;
@@ -237,23 +283,29 @@ export function BuildingDrillDownModal({
                         : "—"
                     }
                   />
+                  <EnergyPerSquareMetreCard
+                    conceptId="annual-building-thermal-needs"
+                    before={result.estimation?.baseline.thermalNeed}
+                    after={renovated?.annualEnergyNeeds}
+                    floorArea={floorArea}
+                  />
+                  <EnergyPerSquareMetreCard
+                    conceptId="system-energy-consumption"
+                    before={baseline?.deliveredTotal}
+                    after={renovated?.deliveredTotal}
+                    floorArea={floorArea}
+                  />
                   <ConceptMetricCard
                     conceptId="operational-co2-emissions"
                     value={
                       co2Before !== undefined && co2After !== undefined ? (
                         <Stack gap={0}>
-                          <Group gap="xs" wrap="nowrap" align="baseline">
-                            <Text span fz="md" fw={500} c="dimmed">
-                              {formatDecimal(co2Before)}
-                            </Text>
-                            <IconArrowRight
-                              size={14}
-                              color="var(--mantine-color-gray-5)"
-                            />
-                            <Text span fz={20} fw={600}>
-                              {formatTonnageCo2(co2After, { decimal: true })}
-                            </Text>
-                          </Group>
+                          <BeforeAfter
+                            before={formatDecimal(co2Before)}
+                            after={formatTonnageCo2(co2After, {
+                              decimal: true,
+                            })}
+                          />
                           {co2Before !== co2After ? (
                             <Text
                               fz={11}

@@ -321,6 +321,7 @@ export function ResultsStep() {
                     <EnergyDeepDive
                       current={currentScenario}
                       selected={selectedScenario}
+                      floorArea={state.estimation?.simulated.modeledFloorArea}
                     />
                     <FinancialDeepDive
                       selected={selectedScenario}

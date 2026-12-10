@@ -25,6 +25,17 @@ export const DEFAULT_FLOOR_AREA = 100;
 // Helper Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Annual energy per m² of floor area; undefined when either input is missing. */
+export function energyPerSquareMetre(
+  annualEnergy: number | undefined,
+  floorArea: number | undefined,
+): number | undefined {
+  if (annualEnergy === undefined || floorArea === undefined || floorArea <= 0) {
+    return undefined;
+  }
+  return annualEnergy / floorArea;
+}
+
 export interface EpcRatingIntensity {
   /** Energy intensity in kWh/m²/year on the EPC rating basis. */
   intensity: number;

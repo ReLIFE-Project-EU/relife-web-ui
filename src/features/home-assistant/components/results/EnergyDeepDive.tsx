@@ -4,9 +4,11 @@
  * the scenario's measure list, all relative to the current home today.
  */
 
-import { Group, Text } from "@mantine/core";
+import { Group, Stack, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import { ConceptMetricCard, DeltaBadge } from "../../../../components/shared";
+import { relifeConcepts } from "../../../../constants/relifeConcepts";
+import { energyPerSquareMetre } from "../../../../services/energyUtils";
 import type { RenovationScenario } from "../../context/types";
 import { getScenarioColor } from "../../utils/colorUtils";
 import {
@@ -26,10 +28,31 @@ const PERCENT_PER_RATIO = 100;
 interface EnergyDeepDiveProps {
   current: RenovationScenario;
   selected: RenovationScenario;
+  /** Floor area of the modeled home (m²). */
+  floorArea?: number;
 }
 
-export function EnergyDeepDive({ current, selected }: EnergyDeepDiveProps) {
+interface PerSquareMetre {
+  selected: number;
+  today: number;
+}
+
+export function EnergyDeepDive({
+  current,
+  selected,
+  floorArea,
+}: EnergyDeepDiveProps) {
   const color = getScenarioColor(selected.id);
+  const perSquareMetre = (
+    selectedEnergy: number | undefined,
+    todayEnergy: number | undefined,
+  ): PerSquareMetre | undefined => {
+    const selectedValue = energyPerSquareMetre(selectedEnergy, floorArea);
+    const today = energyPerSquareMetre(todayEnergy, floorArea);
+    return selectedValue !== undefined && today !== undefined
+      ? { selected: selectedValue, today }
+      : undefined;
+  };
 
   return (
     <div>
@@ -47,6 +70,10 @@ export function EnergyDeepDive({ current, selected }: EnergyDeepDiveProps) {
                 current.annualEnergyNeeds,
                 selected.annualEnergyNeeds,
               )}
+              perSquareMetre={perSquareMetre(
+                selected.annualEnergyNeeds,
+                current.annualEnergyNeeds,
+              )}
             />
           }
         />
@@ -63,6 +90,10 @@ export function EnergyDeepDive({ current, selected }: EnergyDeepDiveProps) {
                 changePct={calculatePercentChange(
                   current.deliveredTotal,
                   selected.deliveredTotal,
+                )}
+                perSquareMetre={perSquareMetre(
+                  selected.deliveredTotal,
+                  current.deliveredTotal,
                 )}
               />
             }
@@ -185,14 +216,25 @@ function FooterLine({ children }: { children: ReactNode }) {
 function VersusToday({
   today,
   changePct,
+  perSquareMetre,
 }: {
   today: string;
   changePct: number;
+  perSquareMetre?: PerSquareMetre;
 }) {
   return (
-    <FooterLine>
-      <DeltaBadge delta={changePct} higherIsBetter={false} />
-      vs. {today} today
-    </FooterLine>
+    <Stack gap={2}>
+      <FooterLine>
+        <DeltaBadge delta={changePct} higherIsBetter={false} />
+        vs. {today} today
+      </FooterLine>
+      {perSquareMetre ? (
+        <FooterLine>
+          {formatNumber(perSquareMetre.selected)}{" "}
+          {relifeConcepts["energy-intensity"].unit},{" "}
+          {formatNumber(perSquareMetre.today)} today
+        </FooterLine>
+      ) : null}
+    </Stack>
   );
 }

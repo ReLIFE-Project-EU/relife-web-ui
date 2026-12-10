@@ -12,6 +12,7 @@ import {
   Box,
   Card,
   Group,
+  SegmentedControl,
   Select,
   Stack,
   Table,
@@ -37,8 +38,10 @@ import {
 import {
   formatCurrency,
   formatEnergyPerYear,
+  formatNumber,
   getEnergyReduction,
 } from "../../../../utils/formatters";
+import { energyPerSquareMetre } from "../../../../services/energyUtils";
 import type { PRABuilding, BuildingAnalysisResult } from "../../context/types";
 import {
   appraisedFigures,
@@ -77,7 +80,21 @@ const TABLE_MIN_WIDTH = 1040;
 /** Faint rule continuing the header's group divider down through the body. */
 const GROUP_BORDER = "1px solid var(--mantine-color-gray-2)";
 
-type SortKey = "name" | "energyReduction" | "npv" | "roi" | "pbp";
+type SortKey =
+  | "name"
+  | "energyReduction"
+  | "systemEnergy"
+  | "npv"
+  | "roi"
+  | "pbp";
+
+/** What the system energy column shows: the yearly total or the value per m². */
+type EnergyBasis = "year" | "m2";
+
+const ENERGY_BASIS_OPTIONS: { value: EnergyBasis; label: string }[] = [
+  { value: "year", label: "Per year" },
+  { value: "m2", label: "Per m²" },
+];
 
 interface SortState {
   key: SortKey;
@@ -90,6 +107,10 @@ interface RowVm {
   isSuccess: boolean;
   availability: SavingsAvailability;
   energyReduction: number | undefined;
+  /** System energy consumption after renovation, kWh/year. */
+  deliveredAfter: number | undefined;
+  /** The same figure per m² of floor area. */
+  deliveredAfterPerM2: number | undefined;
   npv: number | undefined;
   /** Null when the service returned no ROI (shown as n/a). */
   roi: number | null | undefined;
@@ -126,6 +147,11 @@ function buildRowVms(
         isSuccess,
         availability,
         energyReduction,
+        deliveredAfter: renovated?.deliveredTotal,
+        deliveredAfterPerM2: energyPerSquareMetre(
+          renovated?.deliveredTotal,
+          result.estimation?.simulated.modeledFloorArea,
+        ),
         npv: forecasts?.NPV,
         roi: forecasts?.ROI,
         pbp: forecasts?.PBP,
@@ -157,7 +183,15 @@ function applyStatusFilter(rows: RowVm[], filter: StatusFilter): RowVm[] {
   return rows.filter((r) => r.result.status === filter);
 }
 
-function applySort(rows: RowVm[], sort: SortState): RowVm[] {
+function systemEnergyOf(row: RowVm, basis: EnergyBasis): number | undefined {
+  return basis === "m2" ? row.deliveredAfterPerM2 : row.deliveredAfter;
+}
+
+function applySort(
+  rows: RowVm[],
+  sort: SortState,
+  energyBasis: EnergyBasis,
+): RowVm[] {
   const dir = sort.dir === "asc" ? 1 : -1;
   const missingLast = dir * Infinity;
   const get = (r: RowVm): number | string => {
@@ -166,6 +200,8 @@ function applySort(rows: RowVm[], sort: SortState): RowVm[] {
         return r.building.name.toLowerCase();
       case "energyReduction":
         return r.energyReduction ?? missingLast;
+      case "systemEnergy":
+        return systemEnergyOf(r, energyBasis) ?? missingLast;
       case "npv":
         return r.npv ?? missingLast;
       case "roi":
@@ -191,6 +227,7 @@ export function BuildingResultsTable({
 }: BuildingResultsTableProps) {
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [sort, setSort] = useState<SortState>({ key: "npv", dir: "desc" });
+  const [energyBasis, setEnergyBasis] = useState<EnergyBasis>("year");
 
   const allRows = useMemo(
     () => buildRowVms(buildings, results),
@@ -203,8 +240,8 @@ export function BuildingResultsTable({
   );
 
   const visibleRows = useMemo(
-    () => applySort(filteredRows, sort),
-    [filteredRows, sort],
+    () => applySort(filteredRows, sort, energyBasis),
+    [filteredRows, sort, energyBasis],
   );
 
   const showDeliveredEnergyColumn = visibleRows.some(({ result }) => {
@@ -257,6 +294,14 @@ export function BuildingResultsTable({
           allowDeselect={false}
           w={180}
         />
+        {showDeliveredEnergyColumn && (
+          <SegmentedControl
+            aria-label={`${relifeConcepts["system-energy-consumption"].label} shown per year or per square metre`}
+            data={ENERGY_BASIS_OPTIONS}
+            value={energyBasis}
+            onChange={(value) => setEnergyBasis(value as EnergyBasis)}
+          />
+        )}
         {onRowClick && (
           <Text size="xs" c="dimmed">
             Click a row for the full breakdown.
@@ -300,12 +345,18 @@ export function BuildingResultsTable({
                 groupStart
               />
               {showDeliveredEnergyColumn && (
-                <PlainTh
-                  unit={relifeConcepts["system-energy-consumption"].unit}
+                <SortableTh
+                  label={relifeConcepts["system-energy-consumption"].label}
+                  unit={
+                    energyBasis === "m2"
+                      ? relifeConcepts["energy-intensity"].unit
+                      : relifeConcepts["system-energy-consumption"].unit
+                  }
+                  sortKey="systemEnergy"
+                  sort={sort}
+                  onSort={toggleSort}
                   numeric
-                >
-                  {relifeConcepts["system-energy-consumption"].label}
-                </PlainTh>
+                />
               )}
               <SortableTh
                 label={compactConceptLabel("npv")}
@@ -342,6 +393,7 @@ export function BuildingResultsTable({
                 rank={index + 1}
                 maxAbsNpv={maxAbsNpv}
                 showDeliveredEnergyColumn={showDeliveredEnergyColumn}
+                energyBasis={energyBasis}
                 onClick={onRowClick}
               />
             ))}
@@ -368,12 +420,14 @@ function ResultsRow({
   rank,
   maxAbsNpv,
   showDeliveredEnergyColumn,
+  energyBasis,
   onClick,
 }: {
   row: RowVm;
   rank: number;
   maxAbsNpv: number;
   showDeliveredEnergyColumn: boolean;
+  energyBasis: EnergyBasis;
   onClick?: (vm: RowVm) => void;
 }) {
   const { building, result, isSuccess, availability, energyReduction, npv } =
@@ -383,12 +437,12 @@ function ResultsRow({
   const fr = result.financialResults;
   const read = (metric: AppraisalMetric): Reading =>
     isSuccess ? readMetric(fr?.appraisal, metric) : { kind: "unavailable" };
-  const renovated = renovatedOf(result);
   // Baseline scenario, not the step-1 estimation: this is the figure the
   // Financial service prices savings against, and what the portfolio summary
   // above this table already sums.
   const deliveredBefore = baselineScenarioOf(result)?.deliveredTotal;
-  const deliveredAfter = renovated?.deliveredTotal;
+  const { deliveredAfter } = row;
+  const systemEnergy = systemEnergyOf(row, energyBasis);
   const deliveredEnergyReduction = getEnergyReduction(
     deliveredBefore,
     deliveredAfter,
@@ -457,10 +511,12 @@ function ResultsRow({
       </Table.Td>
       {showDeliveredEnergyColumn && (
         <Table.Td ta="right" style={{ verticalAlign: "middle" }}>
-          {deliveredAfter !== undefined ? (
+          {systemEnergy !== undefined ? (
             <Group gap="xs" wrap="nowrap" justify="flex-end">
               <Text size="sm" style={{ fontVariantNumeric: "tabular-nums" }}>
-                {formatEnergyPerYear(deliveredAfter)}
+                {energyBasis === "m2"
+                  ? `${formatNumber(systemEnergy)} ${relifeConcepts["energy-intensity"].unit}`
+                  : formatEnergyPerYear(systemEnergy)}
               </Text>
               {deliveredEnergyReduction !== undefined ? (
                 <DeltaBadge
@@ -704,27 +760,6 @@ function ThLabel({
         </Text>
       )}
     </Stack>
-  );
-}
-
-function PlainTh({
-  unit,
-  numeric,
-  groupStart,
-  children,
-}: {
-  unit?: string;
-  numeric?: boolean;
-  groupStart?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <Table.Th
-      ta={numeric ? "right" : undefined}
-      style={{ borderLeft: groupStart ? GROUP_BORDER : undefined }}
-    >
-      <ThLabel label={children} unit={unit} numeric={numeric} />
-    </Table.Th>
   );
 }
 
