@@ -30,9 +30,11 @@ import {
   BUILDING_MODE_TEXT,
   FLAT_LIMITED_FIELDS,
   FLAT_MODE_TEXT,
+  FLAT_VALUATION_FIELDS,
   FULL_FIELD_GROUPS,
   LIMITED_FIELDS,
-  VALUATION_ONLY_NOTE,
+  VALUATION_GROUP_TITLE,
+  type AdjustmentField,
   formatFloorArea,
   formatPerFloorArea,
   type SelectorCopy,
@@ -179,6 +181,38 @@ export function AdjustmentPanel({
     </Paper>
   );
 
+  const renderField = (field: AdjustmentField) => (
+    <NumberInput
+      key={field.key}
+      label={
+        field.key === "floorArea" ? (
+          <>
+            {field.label}{" "}
+            <ConceptExplainer
+              conceptId={flatUnit ? "apartment-floor-area" : "total-floor-area"}
+            />
+          </>
+        ) : (
+          field.label
+        )
+      }
+      description={
+        field.key === "floorArea" && !flatUnit
+          ? (perFloorNote ?? "\u00a0")
+          : field.description
+      }
+      inputWrapperOrder={NOTE_BELOW_INPUT}
+      value={draft[field.key]}
+      onChange={(value) => onDraftChange({ [field.key]: value ?? "" })}
+      min={field.min}
+      max={field.max}
+      step={field.step}
+      decimalScale={field.decimalScale}
+      size="xs"
+      {...browserNumberSeparators}
+    />
+  );
+
   const apartmentLevel = isApartmentSelection(details) && (
     <Select
       label="Apartment level"
@@ -191,8 +225,6 @@ export function AdjustmentPanel({
             (flatUnit ? draft.apartmentLocation : null),
         })
       }
-      description={flatUnit ? VALUATION_ONLY_NOTE : undefined}
-      inputWrapperOrder={NOTE_BELOW_INPUT}
       clearable={!flatUnit}
       withAsterisk={flatUnit}
       allowDeselect={!flatUnit}
@@ -247,55 +279,26 @@ export function AdjustmentPanel({
                   {group.title}
                 </Text>
                 <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs">
-                  {group.fields.map((field) => (
-                    <NumberInput
-                      key={field.key}
-                      label={
-                        field.key === "floorArea" ? (
-                          <>
-                            {field.label}{" "}
-                            <ConceptExplainer
-                              conceptId={
-                                flatUnit
-                                  ? "apartment-floor-area"
-                                  : "total-floor-area"
-                              }
-                            />
-                          </>
-                        ) : (
-                          field.label
-                        )
-                      }
-                      description={
-                        field.key === "floorArea" && !flatUnit
-                          ? (perFloorNote ?? "\u00a0")
-                          : field.description
-                      }
-                      inputWrapperOrder={NOTE_BELOW_INPUT}
-                      value={draft[field.key]}
-                      onChange={(value) =>
-                        onDraftChange({ [field.key]: value ?? "" })
-                      }
-                      min={field.min}
-                      max={field.max}
-                      step={field.step}
-                      decimalScale={field.decimalScale}
-                      size="xs"
-                      {...browserNumberSeparators}
-                    />
-                  ))}
+                  {group.fields.map(renderField)}
                 </SimpleGrid>
                 {(group.fields === LIMITED_FIELDS ||
                   group.fields === FLAT_LIMITED_FIELDS) && (
-                  <Stack gap="sm" mt="sm">
-                    {flatUnit && apartmentLevel}
-                    {sketch}
-                  </Stack>
+                  <Box mt="sm">{sketch}</Box>
                 )}
               </Box>
             ))}
 
-            {!flatUnit && apartmentLevel}
+            {apartmentLevel && (
+              <Box>
+                <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={6}>
+                  {VALUATION_GROUP_TITLE}
+                </Text>
+                <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="xs">
+                  {apartmentLevel}
+                  {flatUnit && FLAT_VALUATION_FIELDS.map(renderField)}
+                </SimpleGrid>
+              </Box>
+            )}
 
             {areaWarning.warning && (
               <Alert color="yellow" variant="light" p="xs">

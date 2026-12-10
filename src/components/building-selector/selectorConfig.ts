@@ -60,32 +60,32 @@ export const LIMITED_FIELDS: AdjustmentField[] = [
 
 export const BUILDING_MODE_TEXT = "These values describe the whole building.";
 export const FLAT_MODE_TEXT = "These values describe one flat.";
-export const VALUATION_ONLY_NOTE = "Property valuation only";
+export const VALUATION_GROUP_TITLE = "Property valuation";
+
+const isFloorCount = (field: AdjustmentField) => field.key === "numberOfFloors";
 
 /** Geometry fields relabeled for flat-unit mode: the floor area describes
- *  the user's apartment while floors/height still describe the building. */
-export const FLAT_LIMITED_FIELDS: AdjustmentField[] = LIMITED_FIELDS.map(
-  (field) => {
-    if (field.key === "floorArea") {
-      return {
-        ...field,
-        label: relifeConcepts["apartment-floor-area"].label,
-        description: "Sets your flat's share",
-      };
-    }
-    if (field.key === "numberOfFloors") {
-      return {
-        ...field,
-        label: "Floors in the building",
-        description: VALUATION_ONLY_NOTE,
-      };
-    }
-    if (field.key === "floorHeight") {
-      return { ...field, description: "Applies to the whole building" };
-    }
-    return field;
-  },
-);
+ *  the user's apartment while the floor height still describes the building. */
+export const FLAT_LIMITED_FIELDS: AdjustmentField[] = LIMITED_FIELDS.filter(
+  (field) => !isFloorCount(field),
+).map((field) => {
+  if (field.key === "floorArea") {
+    return {
+      ...field,
+      label: relifeConcepts["apartment-floor-area"].label,
+      description: "Sets your flat's share",
+    };
+  }
+  if (field.key === "floorHeight") {
+    return { ...field, description: "Applies to the whole building" };
+  }
+  return field;
+});
+
+/** In flat-unit mode the building's floor count only feeds the valuation. */
+export const FLAT_VALUATION_FIELDS: AdjustmentField[] = LIMITED_FIELDS.filter(
+  isFloorCount,
+).map((field) => ({ ...field, label: "Floors in the building" }));
 
 export const FULL_FIELD_GROUPS: {
   title: string;
