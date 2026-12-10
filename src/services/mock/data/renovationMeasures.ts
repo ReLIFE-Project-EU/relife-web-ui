@@ -56,7 +56,7 @@ const ENVELOPE_MEASURES: RenovationMeasure[] = [
   },
   {
     id: "floor-insulation",
-    name: "Floor insulation",
+    name: "Ground floor insulation",
     description: "Insulation of the ground floor or basement ceiling.",
     technicalDescription: "Sets the slab-to-ground U-value to 0.25 W/m²K.",
     category: "envelope",

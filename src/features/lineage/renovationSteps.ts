@@ -86,7 +86,7 @@ export function packagesStep(scenarios: ScenarioEvents[]): LineageStep | null {
         params.map((p) => p?.u_roof),
       ),
       quantityRow(
-        "Floor U target",
+        "Ground floor U target",
         QUANTITY.uValue,
         params.map((p) => p?.u_slab),
       ),

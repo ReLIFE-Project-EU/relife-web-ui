@@ -141,7 +141,7 @@ export const INSULATION_SHEETS = [
           unit: "per-m2",
         },
         {
-          scope: "Floor insulation with EPS boards",
+          scope: "Ground floor insulation with EPS boards",
           min: 30,
           max: 200,
           currency: "EUR",
@@ -438,7 +438,7 @@ export const INSULATION_SHEETS = [
           unit: "per-m2",
         },
         {
-          scope: "Floor insulation with mineral wool",
+          scope: "Ground floor insulation with mineral wool",
           min: 50,
           max: 160,
           currency: "EUR",

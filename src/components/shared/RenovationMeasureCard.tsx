@@ -64,6 +64,7 @@ export function RenovationMeasureCard({
       withBorder
       radius="lg"
       p="lg"
+      h="100%"
       shadow={isSelected ? "md" : "sm"}
       bg={isSelected ? `${categoryColor}.0` : disabled ? "gray.0" : "white"}
       style={{
@@ -86,7 +87,7 @@ export function RenovationMeasureCard({
       tabIndex={disabled ? -1 : 0}
       aria-disabled={disabled}
     >
-      <Stack gap="md">
+      <Stack gap="md" flex={1}>
         <Group justify="space-between" align="flex-start" wrap="nowrap">
           <Group gap="sm" wrap="nowrap" align="flex-start">
             <Text c={disabled ? "gray" : categoryColor}>
@@ -115,7 +116,7 @@ export function RenovationMeasureCard({
 
         <MeasureEffectSummary measureId={measure.id} />
 
-        <Stack gap="xs">
+        <Stack gap="xs" mt="auto">
           <Group justify="space-between" align="center">
             <Badge
               color={disabled ? "gray" : categoryColor}

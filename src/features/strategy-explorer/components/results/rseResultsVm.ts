@@ -43,7 +43,7 @@ export const PACKAGE_COLORS: Record<RSEPackageId, string> = {
 export const RSE_MEASURE_LABELS: Record<RenovationMeasureId, string> = {
   "wall-insulation": "Wall insulation",
   "roof-insulation": "Roof insulation",
-  "floor-insulation": "Floor insulation",
+  "floor-insulation": "Ground floor insulation",
   windows: "Windows",
   "air-water-heat-pump": "Air-water heat pump",
   "condensing-boiler": "Condensing boiler",
