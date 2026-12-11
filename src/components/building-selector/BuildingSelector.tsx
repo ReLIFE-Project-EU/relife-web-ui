@@ -23,6 +23,13 @@ import {
 import { ArchetypeSection } from "./ArchetypeSection";
 import { LocationSection } from "./LocationSection";
 import {
+  clearRenovationOfTypedValues,
+  laterPeriodArchetypes,
+  RENOVATION_PARTS,
+  renovationOptions,
+} from "./previousRenovation";
+import { PreviousRenovationSection } from "./PreviousRenovationSection";
+import {
   COORDINATE_DECIMALS,
   SELECTOR_COPY,
   formatNumber,
@@ -53,17 +60,25 @@ function roundCoordinate(value: number): number {
   return Math.round(value * factor) / factor;
 }
 
+type DraftField = keyof BuildingSelectorDraft;
+
+const RENOVATION_PERIOD_FIELDS: DraftField[] = RENOVATION_PARTS.map(
+  (part) => part.periodField,
+);
+const PART_U_VALUE_FIELDS: DraftField[] = RENOVATION_PARTS.map(
+  (part) => part.uValueField,
+);
+
 /** Compares drafts, not derived modifications: the flat's area, the block floor
  *  count and the apartment level never become BuildingModifications. */
-function draftsEqual(
+function changedDraftFields(
   left: BuildingSelectorDraft | null,
   right: BuildingSelectorDraft | null,
-): boolean {
-  if (left === right) return true;
-  if (!left || !right) return false;
+): DraftField[] {
+  if (!left || !right) return [];
 
-  return (Object.keys(left) as (keyof BuildingSelectorDraft)[]).every(
-    (key) => left[key] === right[key],
+  return (Object.keys(left) as DraftField[]).filter(
+    (key) => left[key] !== right[key],
   );
 }
 
@@ -149,6 +164,8 @@ export function BuildingSelector({
       close: closeAdjustments,
     },
   ] = useDisclosure(false);
+  const [renovationOpen, { toggle: toggleRenovation, close: closeRenovation }] =
+    useDisclosure(false);
   const selectRequestIdRef = useRef(0);
   const lastInitialValueSignatureRef = useRef<string | null>(null);
   // The pin as of the latest event; an archetype that finishes loading after
@@ -196,8 +213,9 @@ export function BuildingSelector({
       updateCoords(null);
       setSelectError(null);
       closeAdjustments();
+      closeRenovation();
     },
-    [clearSelection, closeAdjustments, updateCoords],
+    [clearSelection, closeAdjustments, closeRenovation, updateCoords],
   );
 
   useImperativeHandle(ref, () => ({ reset: () => resetAll(true) }));
@@ -306,6 +324,17 @@ export function BuildingSelector({
   useEffect(() => {
     return preloadDetails(options.matches);
   }, [options.matches, preloadDetails]);
+
+  const renovationCandidates = useMemo(
+    () =>
+      selectedDetails ? laterPeriodArchetypes(archetypes, selectedDetails) : [],
+    [archetypes, selectedDetails],
+  );
+
+  useEffect(() => {
+    if (!renovationOpen) return;
+    return preloadDetails(renovationCandidates);
+  }, [preloadDetails, renovationCandidates, renovationOpen]);
 
   const selectArchetype = useCallback(
     async (archetype: ArchetypeInfo) => {
@@ -423,7 +452,27 @@ export function BuildingSelector({
           flatUnit: flatUnitMode,
         })
       : undefined;
-  const hasUnsavedChanges = !draftsEqual(draft, appliedDraft);
+  const unsavedFields = changedDraftFields(draft, appliedDraft);
+  const renovationUnsaved = unsavedFields.some(
+    (field) =>
+      RENOVATION_PERIOD_FIELDS.includes(field) ||
+      PART_U_VALUE_FIELDS.includes(field),
+  );
+  // Outside the full scope the U-values have no input in the adjustment panel.
+  const adjustmentUnsaved = unsavedFields.some(
+    (field) =>
+      !RENOVATION_PERIOD_FIELDS.includes(field) &&
+      (adjustmentScope === "full" || !PART_U_VALUE_FIELDS.includes(field)),
+  );
+  const renovationDetails = renovationCandidates.flatMap(
+    (archetype) => detailsByKey[getArchetypeKey(archetype)] ?? [],
+  );
+  const renovationLoadFailed = renovationCandidates.some(
+    (archetype) => detailErrorsByKey[getArchetypeKey(archetype)],
+  );
+  const renovationChoices = selectedDetails
+    ? renovationOptions(selectedDetails, renovationDetails)
+    : null;
   const modificationValidation = selectedDetails
     ? validateModifications(activeModifications ?? {}, selectedDetails)
     : { isValid: true, errors: [] };
@@ -502,6 +551,30 @@ export function BuildingSelector({
           />
         )}
 
+        {selectedDetails && draft && renovationChoices && (
+          <PreviousRenovationSection
+            copy={copy}
+            details={selectedDetails}
+            draft={draft}
+            options={renovationChoices}
+            isLoading={
+              !renovationLoadFailed &&
+              renovationDetails.length < renovationCandidates.length
+            }
+            loadFailed={renovationLoadFailed}
+            hasUnsavedChanges={renovationUnsaved}
+            canApply={renovationUnsaved && validationResult.isValid}
+            opened={renovationOpen}
+            onToggle={toggleRenovation}
+            onDraftChange={(patch) =>
+              setDraft((current) =>
+                current ? { ...current, ...patch } : current,
+              )
+            }
+            onApply={applyAdjustments}
+          />
+        )}
+
         {selectedDetails && draft && (
           <AdjustmentPanel
             copy={copy}
@@ -510,14 +583,20 @@ export function BuildingSelector({
             details={selectedDetails}
             draft={draft}
             activeModifications={activeModifications}
-            hasUnsavedChanges={hasUnsavedChanges}
+            hasUnsavedChanges={adjustmentUnsaved}
             validation={validationResult}
             areaWarning={areaWarning}
             opened={adjustmentsOpen}
             onToggle={toggleAdjustments}
             onDraftChange={(patch) =>
               setDraft((current) =>
-                current ? { ...current, ...patch } : current,
+                current
+                  ? {
+                      ...current,
+                      ...patch,
+                      ...clearRenovationOfTypedValues(patch),
+                    }
+                  : current,
               )
             }
             onApply={applyAdjustments}

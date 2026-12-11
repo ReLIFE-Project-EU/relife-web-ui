@@ -163,6 +163,7 @@ const stubArchetypeDetails: ArchetypeDetails = {
     wallUValue: 1.5,
     roofUValue: 0.8,
     windowUValue: 2.8,
+    floorUValue: 0.8,
   },
   setpoints: {
     heatingSetpoint: 20,

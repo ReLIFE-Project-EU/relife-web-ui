@@ -52,6 +52,12 @@ export interface BuildingSelectorDraft {
   wallUValue: number | string;
   roofUValue: number | string;
   windowUValue: number | string;
+  floorUValue: number | string;
+  /** Renovation period chosen for each part; null when not renovated. */
+  wallRenovation: string | null;
+  roofRenovation: string | null;
+  floorRenovation: string | null;
+  windowRenovation: string | null;
   heatingSetpoint: number | string;
   coolingSetpoint: number | string;
   numberOfOccupants: number | string;

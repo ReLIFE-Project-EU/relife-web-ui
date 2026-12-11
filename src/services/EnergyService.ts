@@ -404,6 +404,7 @@ export class EnergyService implements IEnergyService {
               building.modifications,
             ) as (keyof BuildingModifications)[])
           : [],
+        previousRenovation: building.modifications?.previousRenovation,
         selectedArchetype: building.selectedArchetype,
       },
       auditCtx,

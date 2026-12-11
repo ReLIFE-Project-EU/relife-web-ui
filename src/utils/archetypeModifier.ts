@@ -22,6 +22,9 @@ function clonePayload<T>(payload: T): T {
 // Validation
 // ============================================================================
 
+/** U-values (W/m²K) a modified building may carry. */
+export const U_VALUE_LIMITS = { min: 0.1, max: 5.0 };
+
 /**
  * Validate building modifications against constraints
  */
@@ -38,7 +41,7 @@ export function validateModifications(
     floorArea: { min: 10, max: maxFloorArea },
     numberOfFloors: { min: 1, max: 20 },
     floorHeight: { min: 2, max: 6 },
-    uValues: { min: 0.1, max: 5.0 },
+    uValues: U_VALUE_LIMITS,
     heatingSetpoint: { min: 15, max: 22 },
     coolingSetpoint: { min: 24, max: 30 },
   };
@@ -51,6 +54,7 @@ export function validateModifications(
       | "wallUValue"
       | "roofUValue"
       | "windowUValue"
+      | "floorUValue"
       | "heatingSetpoint"
       | "coolingSetpoint";
     label: string;
@@ -90,6 +94,12 @@ export function validateModifications(
     {
       field: "windowUValue",
       label: "Window U-value",
+      unit: "W/m²K",
+      constraint: CONSTRAINTS.uValues,
+    },
+    {
+      field: "floorUValue",
+      label: "Ground floor U-value",
       unit: "W/m²K",
       constraint: CONSTRAINTS.uValues,
     },
@@ -246,12 +256,14 @@ export function applyThermalModification(
   wallU?: number,
   roofU?: number,
   windowU?: number,
+  floorU?: number,
 ): BuildingPayload {
   const modified = clonePayload(bui);
   const uValueByElement: Partial<Record<EnvelopeElement, number>> = {
     wall: wallU,
     roof: roofU,
     window: windowU,
+    floor: floorU,
   };
 
   modified.building_surface = modified.building_surface.map((surface) => {
@@ -303,13 +315,15 @@ export function applyAllModifications(
   if (
     modifications.wallUValue !== undefined ||
     modifications.roofUValue !== undefined ||
-    modifications.windowUValue !== undefined
+    modifications.windowUValue !== undefined ||
+    modifications.floorUValue !== undefined
   ) {
     modifiedBui = applyThermalModification(
       modifiedBui,
       modifications.wallUValue,
       modifications.roofUValue,
       modifications.windowUValue,
+      modifications.floorUValue,
     );
   }
 

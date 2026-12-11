@@ -275,6 +275,7 @@ export class BuildingService implements IBuildingService {
         wallUValue: envelope.wall.uValue ?? 0,
         roofUValue: envelope.roof.uValue ?? 0,
         windowUValue: envelope.window.uValue ?? 0,
+        floorUValue: envelope.floor.uValue ?? 0,
       },
       setpoints: {
         heatingSetpoint:

@@ -27,6 +27,7 @@ function createDetails(archetype: ArchetypeInfo): ArchetypeDetails {
       wallUValue: 1.1,
       roofUValue: 0.8,
       windowUValue: 2.3,
+      floorUValue: 0.8,
     },
     setpoints: {
       heatingSetpoint: 20,

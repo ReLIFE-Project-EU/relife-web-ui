@@ -8,10 +8,13 @@ import { findCategoryDef } from "../../constants/archetypeCategories";
 import { relifeConcepts } from "../../constants/relifeConcepts";
 import { floorAreaPerFloor } from "../../utils/archetypeModifier";
 
-type NumericDraftField = Exclude<
-  keyof BuildingSelectorDraft,
-  "apartmentLocation"
->;
+type NumericDraftField = {
+  [Key in keyof BuildingSelectorDraft]: BuildingSelectorDraft[Key] extends
+    | number
+    | string
+    ? Key
+    : never;
+}[keyof BuildingSelectorDraft];
 
 export interface AdjustmentField {
   key: NumericDraftField;
@@ -33,6 +36,7 @@ export interface SelectorCopy {
   chooseLabel: string;
   archetypeTitle: string;
   locationTitle: string;
+  renovationTitle: string;
   adjustmentTitle: string;
 }
 
@@ -151,7 +155,8 @@ export const SELECTOR_COPY: Record<BuildingSelectorHost, SelectorCopy> = {
     chooseLabel: "Choose this",
     archetypeTitle: "1. Typical home",
     locationTitle: "2. Location",
-    adjustmentTitle: "3. Adjust to my home",
+    renovationTitle: "3. Previous renovation",
+    adjustmentTitle: "4. Adjust to my home",
   },
   pra: {
     description: "Choose the country, building type and construction period.",
@@ -160,7 +165,8 @@ export const SELECTOR_COPY: Record<BuildingSelectorHost, SelectorCopy> = {
     chooseLabel: "Select",
     archetypeTitle: "1. Reference building",
     locationTitle: "2. Location",
-    adjustmentTitle: "3. Customize simulation parameters",
+    renovationTitle: "3. Previous renovation",
+    adjustmentTitle: "4. Customize simulation parameters",
   },
 };
 
@@ -180,6 +186,9 @@ export function formatPerFloorArea(
 ): string {
   return `${formatFloorArea(floorAreaPerFloor(totalFloorArea, floors))} per floor`;
 }
+
+/** Smallest difference from the archetype that counts as a change. */
+export const MIN_DRAFT_CHANGE = 0.05;
 
 /** Pin coordinates are kept and shown to about 10 m. */
 export const COORDINATE_DECIMALS = 4;

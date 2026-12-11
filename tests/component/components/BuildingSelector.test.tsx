@@ -85,6 +85,7 @@ function createDetails(
       wallUValue: 1.2,
       roofUValue: 0.8,
       windowUValue: 2.2,
+      floorUValue: 0.8,
     },
     setpoints: {
       heatingSetpoint: 20,

@@ -20,7 +20,12 @@ function createDetails(
     numberOfFloors: 4.6,
     floorHeight: 2.7,
     totalWindowArea: 360.6,
-    thermalProperties: { wallUValue: 0.6, roofUValue: 0.4, windowUValue: 4.8 },
+    thermalProperties: {
+      wallUValue: 0.6,
+      roofUValue: 0.4,
+      windowUValue: 4.8,
+      floorUValue: 0.8,
+    },
     setpoints: {
       heatingSetpoint: 20,
       heatingSetback: 17,

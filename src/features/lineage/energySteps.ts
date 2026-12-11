@@ -58,6 +58,8 @@ const MODIFICATION_LABELS: Record<keyof BuildingModifications, string> = {
   wallUValue: "Wall U-value",
   roofUValue: "Roof U-value",
   windowUValue: "Window U-value",
+  floorUValue: "Ground floor U-value",
+  previousRenovation: "Previous renovation",
   heatingSetpoint: "Heating setpoint",
   coolingSetpoint: "Cooling setpoint",
   numberOfOccupants: "Occupants",

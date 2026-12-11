@@ -18,6 +18,8 @@ import {
   getCountryDisplayName,
   normalizeCountryName,
 } from "../../utils/countries";
+import { RENOVATION_PARTS } from "./previousRenovation";
+import { MIN_DRAFT_CHANGE } from "./selectorConfig";
 import type {
   ApartmentLocation,
   BuildingSelectorDraft,
@@ -92,6 +94,12 @@ export function buildDraftFromDetails(
       modifications?.roofUValue ?? details.thermalProperties.roofUValue,
     windowUValue:
       modifications?.windowUValue ?? details.thermalProperties.windowUValue,
+    floorUValue:
+      modifications?.floorUValue ?? details.thermalProperties.floorUValue,
+    wallRenovation: modifications?.previousRenovation?.wall ?? null,
+    roofRenovation: modifications?.previousRenovation?.roof ?? null,
+    floorRenovation: modifications?.previousRenovation?.floor ?? null,
+    windowRenovation: modifications?.previousRenovation?.window ?? null,
     heatingSetpoint:
       modifications?.heatingSetpoint ?? details.setpoints.heatingSetpoint,
     coolingSetpoint:
@@ -105,7 +113,7 @@ function changedNumber(
   reference: number,
 ): number | null {
   if (typeof value !== "number") return null;
-  return Math.abs(value - reference) >= 0.05 ? value : null;
+  return Math.abs(value - reference) >= MIN_DRAFT_CHANGE ? value : null;
 }
 
 export function buildModifications(
@@ -136,19 +144,25 @@ export function buildModifications(
   if (numberOfFloors !== null) modifications.numberOfFloors = numberOfFloors;
   if (floorHeight !== null) modifications.floorHeight = floorHeight;
 
+  // Outside the full scope a U-value changes only through a renovation period.
+  for (const part of RENOVATION_PARTS) {
+    const uValue = changedNumber(
+      draft[part.uValueField],
+      details.thermalProperties[part.uValueField],
+    );
+    if (uValue === null) continue;
+
+    modifications[part.uValueField] = uValue;
+    const period = draft[part.periodField];
+    if (period) {
+      modifications.previousRenovation = {
+        ...modifications.previousRenovation,
+        [part.element]: period,
+      };
+    }
+  }
+
   if (scope === "full") {
-    const wallUValue = changedNumber(
-      draft.wallUValue,
-      details.thermalProperties.wallUValue,
-    );
-    const roofUValue = changedNumber(
-      draft.roofUValue,
-      details.thermalProperties.roofUValue,
-    );
-    const windowUValue = changedNumber(
-      draft.windowUValue,
-      details.thermalProperties.windowUValue,
-    );
     const heatingSetpoint = changedNumber(
       draft.heatingSetpoint,
       details.setpoints.heatingSetpoint,
@@ -158,9 +172,6 @@ export function buildModifications(
       details.setpoints.coolingSetpoint,
     );
 
-    if (wallUValue !== null) modifications.wallUValue = wallUValue;
-    if (roofUValue !== null) modifications.roofUValue = roofUValue;
-    if (windowUValue !== null) modifications.windowUValue = windowUValue;
     if (heatingSetpoint !== null) {
       modifications.heatingSetpoint = heatingSetpoint;
     }

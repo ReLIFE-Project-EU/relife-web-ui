@@ -15,6 +15,7 @@ export interface ArchetypeThermalProperties {
   wallUValue: number; // W/m²K
   roofUValue: number; // W/m²K
   windowUValue: number; // W/m²K
+  floorUValue: number; // W/m²K, ground floor
 }
 
 /**
@@ -167,6 +168,11 @@ export interface BuildingModifications {
   wallUValue?: number; // W/m²K
   roofUValue?: number; // W/m²K
   windowUValue?: number; // W/m²K
+  floorUValue?: number; // W/m²K, ground floor
+  /** Renovation period chosen for each part whose U-value comes from it. */
+  previousRenovation?: Partial<
+    Record<"wall" | "roof" | "floor" | "window", string>
+  >;
 
   // Setpoints
   heatingSetpoint?: number; // °C
