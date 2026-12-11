@@ -16,6 +16,7 @@ import {
   formatCount,
   formatDecimal,
   formatHealthyLifeDays,
+  formatHealthyLifeDaysSaved,
   formatNumber,
   formatPercent,
   toHealthyLifeDays,
@@ -120,8 +121,8 @@ export function EnergyDeepDive({
 
         <ConceptMetricCard
           conceptId="thermal-health-impact"
-          value={formatHealthyLifeDays(
-            toHealthyLifeDays(selected.annualThermalDalyPerPerson),
+          value={formatHealthyLifeDaysSaved(
+            toHealthyLifeDays(selected.avoidedThermalDalyPerPerson),
           )}
           footer={
             <FooterLine>

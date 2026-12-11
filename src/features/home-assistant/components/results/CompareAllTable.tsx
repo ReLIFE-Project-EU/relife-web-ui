@@ -24,6 +24,7 @@ import {
   formatCurrency,
   formatDecimal,
   formatHealthyLifeDays,
+  formatHealthyLifeDaysSaved,
   formatNumber,
   toHealthyLifeDays,
 } from "../../utils/formatters";
@@ -125,8 +126,8 @@ export function CompareAllTable({
             toHealthyLifeDays(current?.annualThermalDalyPerPerson),
           ),
           cell: (scenario) =>
-            formatHealthyLifeDays(
-              toHealthyLifeDays(scenario.annualThermalDalyPerPerson),
+            formatHealthyLifeDaysSaved(
+              toHealthyLifeDays(scenario.avoidedThermalDalyPerPerson),
             ),
         },
       ],
