@@ -352,6 +352,8 @@ export function BuildingSelector({
       const { matches } = deriveArchetypeChoices(archetypes, nextChoice);
       setChoice(nextChoice);
       setSelectError(null);
+      // A building in another country is somewhere else: back to its catalogue location.
+      if (nextChoice.country !== choice.country) updateCoords(null);
 
       if (matches.length !== 1) {
         if (selectedKey || selectingKey) clearSelection();
@@ -370,6 +372,7 @@ export function BuildingSelector({
       selectArchetype,
       selectedKey,
       selectingKey,
+      updateCoords,
     ],
   );
 
