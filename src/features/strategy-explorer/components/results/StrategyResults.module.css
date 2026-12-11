@@ -100,3 +100,10 @@
 .rankingTable {
   --rank-column-width: 4.5rem;
 }
+
+.resultCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}

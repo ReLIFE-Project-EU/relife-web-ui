@@ -163,7 +163,7 @@ export function CompareStrategiesTable({
               />
               <th>Package</th>
               <SortableTh
-                label={relifeConcepts["ranking-score"].label}
+                label={relifeConcepts["rse-ranking-score"].label}
                 sortKey="score"
                 sort={sort}
                 onSort={handleSort}

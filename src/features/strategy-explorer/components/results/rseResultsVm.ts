@@ -1,6 +1,6 @@
 /**
  * Presentation helpers for the RSE Results step: package colors, measure
- * labels, ranking-column configuration, score-component metadata, and
+ * labels, ranking-column configuration, ranking-criterion metadata, and
  * goal-dependent hero metric selection. Pure module — no React components.
  */
 
@@ -149,15 +149,15 @@ export function getAggregateValue(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Score components ("why this ranking")
+// Ranking criteria ("why this ranking")
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Metadata for the weighted, normalized score components produced by
+ * Labels for the ranking criteria produced by
  * `rankPackages` (`rseRankingService.ts`). Keys must match the metric keys
  * used there.
  */
-export const SCORE_COMPONENT_META: Record<
+export const RANKING_CRITERION_META: Record<
   string,
   { conceptId: ConceptId; prefix?: ConceptPrefix }
 > = {

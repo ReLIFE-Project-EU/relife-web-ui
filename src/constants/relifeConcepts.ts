@@ -86,6 +86,7 @@ export type ConceptId =
   | "success-probability"
   | "priority-profile"
   | "ranking-score"
+  | "rse-ranking-score"
   | "mcda"
   | "rse-energy-saved-per-eur"
   | "rse-total-energy-savings"
@@ -384,6 +385,13 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     description:
       "How well a package fits the selected priorities, relative to the other packages.",
     unit: "%",
+  },
+  "rse-ranking-score": {
+    id: "rse-ranking-score",
+    label: "Ranking score",
+    description:
+      "On each criterion, the best package gets 100 and the others get their share of it. The score adds up these results, each counted by its weight.",
+    unit: "0–100",
   },
   mcda: {
     id: "mcda",

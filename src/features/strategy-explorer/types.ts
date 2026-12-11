@@ -245,11 +245,21 @@ export interface RSEPackageAggregate {
   };
 }
 
+/** One criterion behind a package's ranking score. */
+export interface RSERankingCriterion {
+  key: string;
+  /** Share of the score this criterion carries, 0-1. */
+  weight: number;
+  /** How the package did against the others, 0-1. */
+  result: number;
+}
+
 export interface RSERankingResult {
   packageId: RSEPackageId;
   rank: number;
+  /** Sum of each criterion's result times its weight. */
   score: number;
-  scoreComponents: Record<string, number>;
+  criteria: RSERankingCriterion[];
 }
 
 export interface RSEWorkflowRequest {

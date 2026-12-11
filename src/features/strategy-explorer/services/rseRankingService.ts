@@ -37,7 +37,7 @@ export function rankPackages(
   options: RSERankingOptions,
 ): RSERankingResult[] {
   const metrics = buildMetrics(aggregates, goal, options);
-  const componentScores = metrics.map((metric) => ({
+  const scaledMetrics = metrics.map((metric) => ({
     key: metric.key,
     weight: metric.weight,
     normalized: normalizeMetric(metric),
@@ -45,23 +45,21 @@ export function rankPackages(
 
   return aggregates
     .map((aggregate, aggregateIndex) => {
-      const scoreComponents = Object.fromEntries(
-        componentScores.map((component) => [
-          component.key,
-          sanitizeScore(
-            component.normalized[aggregateIndex] * component.weight,
-          ),
-        ]),
-      );
-      const score = sanitizeScore(
-        Object.values(scoreComponents).reduce((sum, value) => sum + value, 0),
+      const criteria = scaledMetrics.map((metric) => ({
+        key: metric.key,
+        weight: metric.weight,
+        result: sanitizeScore(metric.normalized[aggregateIndex]),
+      }));
+      const score = criteria.reduce(
+        (sum, criterion) => sum + criterion.result * criterion.weight,
+        0,
       );
 
       return {
         packageId: aggregate.packageId,
         rank: 0,
         score,
-        scoreComponents,
+        criteria,
       };
     })
     .sort(compareRankingResults)

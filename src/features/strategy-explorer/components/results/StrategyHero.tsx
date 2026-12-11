@@ -66,7 +66,7 @@ export function StrategyHero({
           <span className={shared.recoBandScore}>
             <IconAward size={16} />
             Score {formatNumber(winner.score * 100)}
-            <ConceptExplainer conceptId="ranking-score" />
+            <ConceptExplainer conceptId="rse-ranking-score" />
           </span>
         </div>
 

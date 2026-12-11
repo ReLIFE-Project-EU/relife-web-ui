@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 
 import { rankPackages } from "../../../../../src/features/strategy-explorer/services/rseRankingService";
-import type { RSEPackageAggregate } from "../../../../../src/features/strategy-explorer/types";
+import type {
+  RSEPackageAggregate,
+  RSERankingResult,
+} from "../../../../../src/features/strategy-explorer/types";
 
 function makeAggregate(
   packageId: RSEPackageAggregate["packageId"],
@@ -27,6 +30,14 @@ function makeAggregate(
   };
 }
 
+function criterionOf(ranking: RSERankingResult, key: string) {
+  return ranking.criteria.find((criterion) => criterion.key === key)!;
+}
+
+function resultOf(ranking: RSERankingResult, key: string): number {
+  return criterionOf(ranking, key).result;
+}
+
 describe("rankPackages", () => {
   test("ranks energy goals by energy saved per euro and absolute savings", () => {
     const rankings = rankPackages(
@@ -47,9 +58,14 @@ describe("rankPackages", () => {
     // A 4x lead on absolute savings outweighs a 2x lead on savings per euro;
     // min/max rescaling flattened both to a plain win.
     expect(rankings[0].packageId).toBe("combined");
-    expect(rankings[0].scoreComponents.totalAnnualEnergySavingsKwh).toBe(0.45);
-    expect(rankings[0].scoreComponents.energySavedPerEur).toBeCloseTo(0.275);
-    expect(rankings[1].scoreComponents.energySavedPerEur).toBe(0.55);
+    expect(resultOf(rankings[0], "totalAnnualEnergySavingsKwh")).toBe(1);
+    expect(resultOf(rankings[0], "energySavedPerEur")).toBeCloseTo(0.5);
+    expect(resultOf(rankings[1], "energySavedPerEur")).toBe(1);
+    expect(criterionOf(rankings[0], "energySavedPerEur").weight).toBe(0.55);
+    expect(criterionOf(rankings[0], "totalAnnualEnergySavingsKwh").weight).toBe(
+      0.45,
+    );
+    expect(rankings[0].score).toBeCloseTo(0.725);
   });
 
   test("ranks emission goals by CO2 reduced per euro and absolute reduction", () => {
@@ -69,8 +85,8 @@ describe("rankPackages", () => {
     );
 
     expect(rankings[0].packageId).toBe("combined");
-    expect(rankings[0].scoreComponents.totalAnnualCo2ReductionTon).toBe(0.45);
-    expect(rankings[1].scoreComponents.co2ReducedTonPerEur).toBe(0.55);
+    expect(resultOf(rankings[0], "totalAnnualCo2ReductionTon")).toBe(1);
+    expect(resultOf(rankings[1], "co2ReducedTonPerEur")).toBe(1);
   });
 
   test("ranks financial goals by budget fit and aggregate indicators", () => {
@@ -98,9 +114,9 @@ describe("rankPackages", () => {
     );
 
     expect(rankings[0].packageId).toBe("combined");
-    expect(rankings[0].scoreComponents.aggregateROI).toBe(0.2);
-    expect(rankings[0].scoreComponents.aggregateNPV).toBe(0.2);
-    expect(rankings[0].scoreComponents.aggregatePayback).toBe(0.1);
+    expect(resultOf(rankings[0], "aggregateROI")).toBe(1);
+    expect(resultOf(rankings[0], "aggregateNPV")).toBe(1);
+    expect(resultOf(rankings[0], "aggregatePayback")).toBe(1);
   });
 
   test("normalizes all-equal valid metrics to one", () => {
@@ -143,8 +159,8 @@ describe("rankPackages", () => {
     const envelopeScore = rankings.find((r) => r.packageId === "envelope")!;
     const combinedScore = rankings.find((r) => r.packageId === "combined")!;
 
-    expect(envelopeScore.scoreComponents.aggregateROI).toBe(0.2);
-    expect(combinedScore.scoreComponents.aggregateROI).toBe(0);
+    expect(resultOf(envelopeScore, "aggregateROI")).toBe(1);
+    expect(resultOf(combinedScore, "aggregateROI")).toBe(0);
   });
 
   test("keeps losers at zero while any package clears break-even", () => {
@@ -170,9 +186,9 @@ describe("rankPackages", () => {
     // Break-even stays the bottom of the scale when a winner exists, so the
     // two losers tie at zero however differently they lose.
     const byId = new Map(rankings.map((r) => [r.packageId, r]));
-    expect(byId.get("envelope")!.scoreComponents.aggregateROI).toBe(0.2);
-    expect(byId.get("systems-heat-pump")!.scoreComponents.aggregateROI).toBe(0);
-    expect(byId.get("combined")!.scoreComponents.aggregateROI).toBe(0);
+    expect(resultOf(byId.get("envelope")!, "aggregateROI")).toBe(1);
+    expect(resultOf(byId.get("systems-heat-pump")!, "aggregateROI")).toBe(0);
+    expect(resultOf(byId.get("combined")!, "aggregateROI")).toBe(0);
     expect(rankings[0].packageId).toBe("envelope");
   });
 
@@ -194,9 +210,9 @@ describe("rankPackages", () => {
 
     expect(rankings.map((r) => r.packageId)).toEqual(["combined", "envelope"]);
     const byId = new Map(rankings.map((r) => [r.packageId, r]));
-    expect(byId.get("combined")!.scoreComponents.aggregateROI).toBe(0.2);
-    expect(byId.get("combined")!.scoreComponents.aggregateNPV).toBe(0.2);
-    expect(byId.get("envelope")!.scoreComponents.aggregateROI).toBe(0);
+    expect(resultOf(byId.get("combined")!, "aggregateROI")).toBe(1);
+    expect(resultOf(byId.get("combined")!, "aggregateNPV")).toBe(1);
+    expect(resultOf(byId.get("envelope")!, "aggregateROI")).toBe(0);
   });
 
   test("all-invalid financial metric components contribute zero without NaN", () => {
@@ -217,9 +233,9 @@ describe("rankPackages", () => {
 
     for (const ranking of rankings) {
       expect(Number.isNaN(ranking.score)).toBe(false);
-      expect(ranking.scoreComponents.aggregateROI).toBe(0);
-      expect(ranking.scoreComponents.aggregateNPV).toBe(0);
-      expect(ranking.scoreComponents.aggregatePayback).toBe(0);
+      expect(resultOf(ranking, "aggregateROI")).toBe(0);
+      expect(resultOf(ranking, "aggregateNPV")).toBe(0);
+      expect(resultOf(ranking, "aggregatePayback")).toBe(0);
     }
   });
 

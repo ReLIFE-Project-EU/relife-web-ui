@@ -13,7 +13,7 @@ import {
   FinancingPanel,
   PackageDeepDive,
   PackageTabs,
-  ScoreCompositionChart,
+  RankingBreakdownTable,
   StrategyHero,
   UnavailableCombinationsAlert,
 } from "./results";
@@ -96,7 +96,7 @@ export function ResultsStep() {
             onSelectPackage={handleSelectAndRevealPackage}
           />
 
-          <ScoreCompositionChart rankings={rankings} />
+          <RankingBreakdownTable rankings={rankings} />
 
           <Box
             ref={packageDetailsRef}

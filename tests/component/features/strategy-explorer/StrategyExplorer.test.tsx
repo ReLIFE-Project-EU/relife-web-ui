@@ -168,19 +168,19 @@ vi.mock(
           packageId: "envelope",
           rank: 1,
           score: 0.95,
-          scoreComponents: {
-            co2ReducedTonPerEur: 0.5,
-            totalAnnualCo2ReductionTon: 0.45,
-          },
+          criteria: [
+            { key: "co2ReducedTonPerEur", weight: 0.55, result: 1 },
+            { key: "totalAnnualCo2ReductionTon", weight: 0.45, result: 0.9 },
+          ],
         },
         {
           packageId: "combined",
           rank: 2,
-          score: 0.85,
-          scoreComponents: {
-            co2ReducedTonPerEur: 0.45,
-            totalAnnualCo2ReductionTon: 0.4,
-          },
+          score: 0.9,
+          criteria: [
+            { key: "co2ReducedTonPerEur", weight: 0.55, result: 0.82 },
+            { key: "totalAnnualCo2ReductionTon", weight: 0.45, result: 1 },
+          ],
         },
       ],
       unavailableCombinations: [],

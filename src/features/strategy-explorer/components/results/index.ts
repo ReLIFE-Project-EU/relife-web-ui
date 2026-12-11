@@ -4,6 +4,6 @@ export { FinancingPanel } from "./FinancingPanel";
 export { ComparisonCharts } from "./ComparisonCharts";
 export { PackageDeepDive } from "./PackageDeepDive";
 export { PackageTabs } from "./PackageTabs";
-export { ScoreCompositionChart } from "./ScoreCompositionChart";
+export { RankingBreakdownTable } from "./RankingBreakdownTable";
 export { StrategyHero } from "./StrategyHero";
 export { UnavailableCombinationsAlert } from "./UnavailableCombinationsAlert";
