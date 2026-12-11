@@ -18,6 +18,7 @@ import {
   readMetric,
   readPooledPayback,
 } from "../../../../services/appraisalReadout";
+import { hasMaintainedMeasure } from "../../../../services/renovationActions";
 import {
   formatCount,
   formatCurrency,
@@ -118,11 +119,13 @@ export function PackageDeepDive({ aggregate, goal }: PackageDeepDiveProps) {
                   : "gross, before incentives"
               }
             />
-            <ConceptMetricCard
-              prefix="Total"
-              conceptId="annual-maintenance-cost"
-              value={formatCurrency(aggregate.totalAnnualMaintenanceEur)}
-            />
+            {hasMaintainedMeasure(pkg.measureIds) && (
+              <ConceptMetricCard
+                prefix="Total"
+                conceptId="annual-maintenance-cost"
+                value={formatCurrency(aggregate.totalAnnualMaintenanceEur)}
+              />
+            )}
             <ConceptMetricCard
               prefix="Total"
               conceptId="npv"

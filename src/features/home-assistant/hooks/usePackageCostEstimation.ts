@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookupPackageCosts } from "../../../services/packageCostLookup";
+import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import { useHomeAssistant } from "./useHomeAssistant";
 import { useHomeAssistantServices } from "./useHomeAssistantServices";
 
@@ -125,9 +126,13 @@ export function usePackageCostEstimation(): PackageCostEstimation {
         continue;
       }
 
+      // With no maintained measure the maintenance cost is already settled.
+      const pkg = suggestedPackages.find((p) => p.id === packageId);
+      const maintenanceSettled =
+        pkg !== undefined && !hasMaintainedMeasure(pkg.measureIds);
       const needsEstimate =
         input.capex === null &&
-        input.annualMaintenanceCost === null &&
+        (input.annualMaintenanceCost === null || maintenanceSettled) &&
         !input.capexAutoEstimated &&
         !input.opexAutoEstimated;
       if (
@@ -142,6 +147,7 @@ export function usePackageCostEstimation(): PackageCostEstimation {
     }
   }, [
     selectedPackageIds,
+    suggestedPackages,
     packageFinancialInputs,
     errorsById,
     estimate,

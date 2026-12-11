@@ -194,7 +194,7 @@ const PortfolioSummary = memo(function PortfolioSummary({
         <Stack gap="lg" pt="md">
           <MetricGroup
             label="Financial outcome"
-            cols={{ base: 2, sm: 3, md: 5 }}
+            cols={{ base: 2, sm: 3, md: aggregate.hasMaintenanceCost ? 5 : 4 }}
           >
             <ConceptMetricCard
               conceptId="investment"
@@ -226,14 +226,16 @@ const PortfolioSummary = memo(function PortfolioSummary({
                 />
               }
             />
-            <ConceptMetricCard
-              conceptId="annual-maintenance-cost"
-              prefix="Total"
-              value={orDash(
-                aggregate.totalAnnualMaintenanceEur,
-                formatCurrency,
-              )}
-            />
+            {aggregate.hasMaintenanceCost && (
+              <ConceptMetricCard
+                conceptId="annual-maintenance-cost"
+                prefix="Total"
+                value={orDash(
+                  aggregate.totalAnnualMaintenanceEur,
+                  formatCurrency,
+                )}
+              />
+            )}
           </MetricGroup>
 
           <MetricGroup label="Energy & carbon" cols={{ base: 2, md: 4 }}>

@@ -74,12 +74,16 @@ export function EnergyRenovationStep() {
     buildingsWithoutMeasures,
     buildingsWithoutAnalysisEligibleMeasures,
     hasValidSelections,
+    hasMaintainedMeasure,
   } = getPortfolioMeasureStatus(
     state.buildings,
     selectedMeasures,
     analysisEligibleMeasures,
   );
-  const canProceed = hasValidSelections && !capexInvalid && !maintenanceInvalid;
+  const canProceed =
+    hasValidSelections &&
+    !capexInvalid &&
+    !(hasMaintainedMeasure && maintenanceInvalid);
 
   const buildingsWithOverrides = state.buildings.filter(
     (b) =>
@@ -283,27 +287,29 @@ export function EnergyRenovationStep() {
               </Alert>
             )}
           </Grid.Col>
-          <Grid.Col span={{ base: 12, sm: 6 }}>
-            <NumberInput
-              label="Annual maintenance cost (EUR/year)"
-              description="Leave blank to auto-estimate."
-              placeholder="Auto-estimated"
-              value={state.renovation.estimatedMaintenanceCost ?? ""}
-              onChange={(val) =>
-                dispatch({
-                  type: "SET_ESTIMATED_MAINTENANCE_COST",
-                  cost: typeof val === "number" ? val : null,
-                })
-              }
-              min={0}
-              {...browserNumberSeparators}
-              error={
-                maintenanceInvalid
-                  ? "Maintenance cost cannot be negative."
-                  : undefined
-              }
-            />
-          </Grid.Col>
+          {hasMaintainedMeasure && (
+            <Grid.Col span={{ base: 12, sm: 6 }}>
+              <NumberInput
+                label="Annual maintenance cost (EUR/year)"
+                description="Leave blank to auto-estimate."
+                placeholder="Auto-estimated"
+                value={state.renovation.estimatedMaintenanceCost ?? ""}
+                onChange={(val) =>
+                  dispatch({
+                    type: "SET_ESTIMATED_MAINTENANCE_COST",
+                    cost: typeof val === "number" ? val : null,
+                  })
+                }
+                min={0}
+                {...browserNumberSeparators}
+                error={
+                  maintenanceInvalid
+                    ? "Maintenance cost cannot be negative."
+                    : undefined
+                }
+              />
+            </Grid.Col>
+          )}
         </Grid>
       </Card>
 

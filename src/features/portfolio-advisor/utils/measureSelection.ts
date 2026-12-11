@@ -1,3 +1,4 @@
+import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import type {
   RenovationMeasureId,
   RenovationSelections,
@@ -40,6 +41,8 @@ export interface PortfolioMeasureStatus {
   buildingsWithoutMeasures: EffectiveBuildingSelection[];
   buildingsWithoutAnalysisEligibleMeasures: EffectiveBuildingSelection[];
   hasValidSelections: boolean;
+  /** Some building's package has a measure that needs maintenance. */
+  hasMaintainedMeasure: boolean;
 }
 
 export function getPortfolioMeasureStatus(
@@ -70,5 +73,8 @@ export function getPortfolioMeasureStatus(
       effectiveSelections.length > 0 &&
       buildingsWithoutMeasures.length === 0 &&
       buildingsWithoutAnalysisEligibleMeasures.length === 0,
+    hasMaintainedMeasure: effectiveSelections.some(({ measures }) =>
+      hasMaintainedMeasure(measures),
+    ),
   };
 }

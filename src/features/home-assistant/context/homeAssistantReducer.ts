@@ -4,6 +4,8 @@
 
 import { PACKAGE_SELECTION_MAX, PROJECT_LIFETIME_DEFAULT } from "../constants";
 import { DEFAULT_FUNDING_OPTIONS } from "../../../constants/funding";
+import { hasMaintainedMeasure } from "../../../services/renovationActions";
+import type { RenovationPackage } from "../../../types/renovation";
 import type {
   BuildingInfo,
   FundingOptions,
@@ -102,24 +104,36 @@ const clearedFinancialResults = {
   mcdaRanking: null,
 } as const;
 
-function createDefaultPackageFinancialInput() {
+/** Maintenance cost before any estimate: zero when no measure needs maintenance. */
+function unestimatedMaintenanceCost(
+  packages: RenovationPackage[],
+  packageId: string,
+): number | null {
+  const pkg = packages.find((candidate) => candidate.id === packageId);
+  return pkg && !hasMaintainedMeasure(pkg.measureIds) ? 0 : null;
+}
+
+function createDefaultPackageFinancialInput(
+  packages: RenovationPackage[],
+  packageId: string,
+) {
   // Costs start empty so the renovation step can auto-estimate them from the EU
   // reference-data lookup; the user can override the pre-filled values.
   return {
     capex: null,
-    annualMaintenanceCost: null,
+    annualMaintenanceCost: unestimatedMaintenanceCost(packages, packageId),
     capexAutoEstimated: false,
     opexAutoEstimated: false,
   };
 }
 
 function syncPackageFinancialInputs(
-  packageIds: string[],
+  packages: RenovationPackage[],
   currentInputs: PackageFinancialInputsById,
 ): PackageFinancialInputsById {
-  return packageIds.reduce<PackageFinancialInputsById>((acc, packageId) => {
-    acc[packageId] =
-      currentInputs[packageId] ?? createDefaultPackageFinancialInput();
+  return packages.reduce<PackageFinancialInputsById>((acc, { id }) => {
+    acc[id] =
+      currentInputs[id] ?? createDefaultPackageFinancialInput(packages, id);
     return acc;
   }, {});
 }
@@ -127,6 +141,7 @@ function syncPackageFinancialInputs(
 /** Empties the costs estimated for the previous building; typed costs stay. */
 function forgetEstimatedCosts(
   inputs: PackageFinancialInputsById,
+  packages: RenovationPackage[],
 ): PackageFinancialInputsById {
   return Object.fromEntries(
     Object.entries(inputs).map(([packageId, input]) => [
@@ -134,7 +149,7 @@ function forgetEstimatedCosts(
       {
         capex: input.capexAutoEstimated ? null : input.capex,
         annualMaintenanceCost: input.opexAutoEstimated
-          ? null
+          ? unestimatedMaintenanceCost(packages, packageId)
           : input.annualMaintenanceCost,
         capexAutoEstimated: false,
         opexAutoEstimated: false,
@@ -147,7 +162,10 @@ function forgetEstimatedCosts(
 function clearedForBuildingChange(state: HomeAssistantState) {
   return {
     estimation: null,
-    packageFinancialInputs: forgetEstimatedCosts(state.packageFinancialInputs),
+    packageFinancialInputs: forgetEstimatedCosts(
+      state.packageFinancialInputs,
+      state.suggestedPackages,
+    ),
     ...clearedEvaluationResults,
   };
 }
@@ -257,14 +275,12 @@ export function homeAssistantReducer(
     }
 
     case "SET_SUGGESTED_PACKAGES": {
-      const packageIds = action.packages.map((pkg) => pkg.id);
-
       return {
         ...state,
         suggestedPackages: action.packages,
         selectedPackageIds: [],
         packageFinancialInputs: syncPackageFinancialInputs(
-          packageIds,
+          action.packages,
           state.packageFinancialInputs,
         ),
         ...clearedEvaluationResults,
@@ -300,7 +316,10 @@ export function homeAssistantReducer(
           ...state.packageFinancialInputs,
           [action.packageId]: {
             ...(state.packageFinancialInputs[action.packageId] ??
-              createDefaultPackageFinancialInput()),
+              createDefaultPackageFinancialInput(
+                state.suggestedPackages,
+                action.packageId,
+              )),
             [action.field]: action.value,
             [estimatedFlag]: false,
           },

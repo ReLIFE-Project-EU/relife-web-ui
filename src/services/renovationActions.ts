@@ -70,6 +70,25 @@ const MEASURE_ACTION_MAP: Partial<
   },
 };
 
+/** Actions with an annual maintenance cost in the Financial reference data. */
+const ACTIONS_WITH_MAINTENANCE_COST: ReadonlySet<RenovationActionName> =
+  new Set([
+    "Air-water Heat Pump",
+    "Condensing boiler",
+    "PV",
+    "Solar thermal panels",
+  ]);
+
+/** Whether any of the measures has an annual maintenance cost to show or enter. */
+export function hasMaintainedMeasure(
+  measureIds: readonly RenovationMeasureId[],
+): boolean {
+  return measureIds.some((measureId) => {
+    const action = MEASURE_ACTION_MAP[measureId]?.action;
+    return action !== undefined && ACTIONS_WITH_MAINTENANCE_COST.has(action);
+  });
+}
+
 /**
  * Build the `renovation_actions` list for the CAPEX/OPEX lookup from a package's
  * measures. Skips any action whose quantity is missing or non-positive.

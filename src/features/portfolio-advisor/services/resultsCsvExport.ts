@@ -24,7 +24,11 @@ import {
 } from "../../../services/savingsState";
 import { UNFINISHED_BUILDING_STATUS_LABEL } from "../constants";
 import type { PortfolioPackageAggregate } from "./portfolioAggregation";
-import { baselineScenarioOf, renovatedOf } from "./scenarioLookup";
+import {
+  baselineScenarioOf,
+  hasMaintenanceCost,
+  renovatedOf,
+} from "./scenarioLookup";
 import type { BuildingAnalysisResult, PRABuilding } from "../context/types";
 
 interface BuildingExportRow {
@@ -178,6 +182,7 @@ export const buildingExportColumns: CsvColumn<BuildingExportRow>[] = [
       const cs = r.result.costSource;
       if (!cs) return undefined;
       const capex = cs.capexFromLookup ? "lookup" : "override";
+      if (!hasMaintenanceCost(r.result)) return `capex:${capex}`;
       const opex = cs.opexFromLookup ? "lookup" : "override";
       return `capex:${capex};opex:${opex}`;
     },
@@ -227,7 +232,10 @@ export const buildingExportColumns: CsvColumn<BuildingExportRow>[] = [
   {
     key: "annualMaintenance",
     header: metricHeader("annual-maintenance-cost"),
-    value: (r) => r.result.financialResults?.annualMaintenanceCost,
+    value: (r) =>
+      hasMaintenanceCost(r.result)
+        ? r.result.financialResults?.annualMaintenanceCost
+        : undefined,
   },
   {
     key: "co2Before",
@@ -319,7 +327,12 @@ export function buildSummaryCsv(aggregate: PortfolioPackageAggregate): string {
     { metric: "Not costed", value: coverage.withoutPackage },
     metric("investment", aggregate.totalCapexEur),
     metric("npv", aggregate.totalNpvEur),
-    metric("annual-maintenance-cost", aggregate.totalAnnualMaintenanceEur),
+    metric(
+      "annual-maintenance-cost",
+      aggregate.hasMaintenanceCost
+        ? aggregate.totalAnnualMaintenanceEur
+        : undefined,
+    ),
     metric("roi", aggregate.portfolioRoi, {
       prefix: "Portfolio",
       unit: "ratio",

@@ -30,7 +30,7 @@ const packages: RenovationPackage[] = [
 ];
 
 describe("homeAssistantReducer package financial inputs", () => {
-  test("suggested packages start unselected with empty financial inputs", () => {
+  test("suggested packages start unselected, with no maintenance cost for insulation", () => {
     const state = homeAssistantReducer(initialState, {
       type: "SET_SUGGESTED_PACKAGES",
       packages: packages.slice(0, 2),
@@ -39,13 +39,13 @@ describe("homeAssistantReducer package financial inputs", () => {
     expect(state.selectedPackageIds).toEqual([]);
     expect(state.packageFinancialInputs["package-wall-insulation"]).toEqual({
       capex: null,
-      annualMaintenanceCost: null,
+      annualMaintenanceCost: 0,
       capexAutoEstimated: false,
       opexAutoEstimated: false,
     });
     expect(state.packageFinancialInputs["package-roof-insulation"]).toEqual({
       capex: null,
-      annualMaintenanceCost: null,
+      annualMaintenanceCost: 0,
       capexAutoEstimated: false,
       opexAutoEstimated: false,
     });
@@ -91,7 +91,7 @@ describe("homeAssistantReducer package financial inputs", () => {
     );
     expect(state.packageFinancialInputs["package-windows"]).toEqual({
       capex: null,
-      annualMaintenanceCost: null,
+      annualMaintenanceCost: 0,
       capexAutoEstimated: false,
       opexAutoEstimated: false,
     });
@@ -231,13 +231,13 @@ describe("homeAssistantReducer package financial inputs", () => {
     expect(state.packageFinancialInputs).toEqual({
       "package-wall-insulation": {
         capex: null,
-        annualMaintenanceCost: null,
+        annualMaintenanceCost: 0,
         capexAutoEstimated: false,
         opexAutoEstimated: false,
       },
       "package-roof-insulation": {
         capex: 28_000,
-        annualMaintenanceCost: null,
+        annualMaintenanceCost: 0,
         capexAutoEstimated: false,
         opexAutoEstimated: false,
       },

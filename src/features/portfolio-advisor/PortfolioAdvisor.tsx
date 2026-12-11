@@ -60,13 +60,16 @@ function PortfolioAdvisorWizard() {
   const { capexInvalid, maintenanceInvalid } = getCostOverrideValidity(
     state.renovation,
   );
-  const { hasValidSelections } = getPortfolioMeasureStatus(
-    state.buildings,
-    state.renovation.selectedMeasures,
-    analysisEligibleMeasures,
-  );
+  const { hasValidSelections, hasMaintainedMeasure } =
+    getPortfolioMeasureStatus(
+      state.buildings,
+      state.renovation.selectedMeasures,
+      analysisEligibleMeasures,
+    );
   const canAccessFinancing =
-    hasValidSelections && !capexInvalid && !maintenanceInvalid;
+    hasValidSelections &&
+    !capexInvalid &&
+    !(hasMaintainedMeasure && maintenanceInvalid);
 
   // Keep workflow status active between HTTP requests
   useSyncGlobalLoading(state.isEvaluating, "PortfolioAdvisor.evaluate");

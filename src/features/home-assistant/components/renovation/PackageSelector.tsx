@@ -7,6 +7,7 @@ import {
   Group,
   Loader,
   NumberInput,
+  SimpleGrid,
   Stack,
   Text,
   Title,
@@ -17,6 +18,7 @@ import type { ConceptId } from "../../../../constants/relifeConcepts";
 import { PACKAGE_SELECTION_MAX } from "../../constants";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
+import { hasMaintainedMeasure } from "../../../../services/renovationActions";
 import { checkCapexPerSqm } from "../../../../utils/inputSanityChecks";
 import { ConceptLabel, ErrorAlert } from "../../../../components/shared";
 import { browserNumberSeparators } from "../../../../utils/formatters";
@@ -175,7 +177,7 @@ export function PackageSelector({
                     </Group>
                   )}
 
-                  <Group grow align="flex-start">
+                  <SimpleGrid cols={2}>
                     <PackageCostField
                       conceptId="investment"
                       value={capex}
@@ -198,29 +200,31 @@ export function PackageSelector({
                       }
                     />
 
-                    <PackageCostField
-                      conceptId="annual-maintenance-cost"
-                      value={maintenanceCost}
-                      autoEstimated={opexAutoEstimated}
-                      disabled={isEstimating}
-                      onChange={(value) =>
-                        dispatch({
-                          type: "SET_PACKAGE_FINANCIAL_INPUT",
-                          packageId: pkg.id,
-                          field: "annualMaintenanceCost",
-                          value,
-                        })
-                      }
-                      step={100}
-                      placeholder="e.g. 500"
-                      suffix="/year"
-                      error={
-                        maintenanceCost === null || maintenanceCost < 0
-                          ? "Enter zero or a positive value."
-                          : undefined
-                      }
-                    />
-                  </Group>
+                    {hasMaintainedMeasure(pkg.measureIds) && (
+                      <PackageCostField
+                        conceptId="annual-maintenance-cost"
+                        value={maintenanceCost}
+                        autoEstimated={opexAutoEstimated}
+                        disabled={isEstimating}
+                        onChange={(value) =>
+                          dispatch({
+                            type: "SET_PACKAGE_FINANCIAL_INPUT",
+                            packageId: pkg.id,
+                            field: "annualMaintenanceCost",
+                            value,
+                          })
+                        }
+                        step={100}
+                        placeholder="e.g. 500"
+                        suffix="/year"
+                        error={
+                          maintenanceCost === null || maintenanceCost < 0
+                            ? "Enter zero or a positive value."
+                            : undefined
+                        }
+                      />
+                    )}
+                  </SimpleGrid>
 
                   {estimateError && (
                     <ErrorAlert

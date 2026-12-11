@@ -12,6 +12,7 @@ import type {
 } from "../../../services/types";
 import { normalizeSystemSelection } from "../../../services/measureNormalization";
 import { lookupPackageCosts } from "../../../services/packageCostLookup";
+import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import { appraisedFigures } from "../../../services/savingsState";
 import { isApartmentLikeCategory } from "../../../constants/buildingFormOptions";
 import type {
@@ -275,8 +276,10 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
     // still unresolved, and a failure throws (this building errors via the
     // batch's allSettled while the rest of the portfolio continues).
     let capex = building.estimatedCapex ?? globalCapex ?? null;
-    let maintenanceCost =
-      building.annualMaintenanceCost ?? globalMaintenanceCost ?? null;
+    // Overrides are not offered for a package with no maintained measure.
+    let maintenanceCost = hasMaintainedMeasure(normalizedRenovatedMeasures)
+      ? (building.annualMaintenanceCost ?? globalMaintenanceCost ?? null)
+      : 0;
     const costSource: CostSource = {
       capexFromLookup: false,
       opexFromLookup: false,

@@ -7,6 +7,7 @@
  * describing the same building.
  */
 
+import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import type { RenovationScenario } from "../../../types/renovation";
 import type { BuildingAnalysisResult } from "../context/types";
 import { PRA_BASELINE_SCENARIO_ID, PRA_PACKAGE_ID } from "../constants";
@@ -16,6 +17,11 @@ export function renovatedOf(
   result: BuildingAnalysisResult,
 ): RenovationScenario | undefined {
   return result.scenarios?.find((s) => s.id === PRA_PACKAGE_ID);
+}
+
+/** Whether the building's package has an annual maintenance cost to report. */
+export function hasMaintenanceCost(result: BuildingAnalysisResult): boolean {
+  return hasMaintainedMeasure(renovatedOf(result)?.measureIds ?? []);
 }
 
 /**

@@ -3,12 +3,14 @@ import {
   NATURAL_GAS_NET_PER_GROSS_KWH,
   computeCarrierAnnualCostEur,
 } from "../../services/carrierSavingsService";
+import { hasMaintainedMeasure } from "../../services/renovationActions";
 import {
   savingsAvailabilityLabel,
   skipReasonAvailability,
 } from "../../services/savingsState";
 import type { AuditPayloads } from "../../types/auditEvents";
 import type { DeliveredEnergyCarrierBreakdown } from "../../types/energy";
+import type { RenovationMeasureId } from "../../types/renovation";
 import type { AuditEvent } from "../../utils/auditLogger";
 import { formatFixed } from "../../utils/formatters";
 import {
@@ -33,6 +35,8 @@ export interface ScenarioEvents {
   label: string;
   /** The unrenovated building: the scenario with no measures. */
   isBaseline: boolean;
+  /** The package has a measure that needs maintenance. */
+  hasMaintainedMeasure: boolean;
   events: AuditEvent[];
 }
 
@@ -52,6 +56,9 @@ export function scenarioColumns(events: AuditEvent[]): ScenarioEvents[] {
       byScenario.set(event.scenarioId, {
         label: data.packageLabel,
         isBaseline: data.measureIds.length === 0,
+        hasMaintainedMeasure: hasMaintainedMeasure(
+          data.measureIds as RenovationMeasureId[],
+        ),
         events: [],
       });
     }
@@ -228,7 +235,11 @@ export function appraisalStep(
           ),
           conceptRow(
             "annual-maintenance-cost",
-            ends.map((end) => end?.annualMaintenanceCost),
+            ends.map((end, i) =>
+              scenarios[i].hasMaintainedMeasure
+                ? end?.annualMaintenanceCost
+                : undefined,
+            ),
           ),
           conceptRow(
             "renovation-loan",

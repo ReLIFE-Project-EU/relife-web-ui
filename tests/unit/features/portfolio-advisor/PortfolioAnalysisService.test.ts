@@ -343,7 +343,7 @@ describe("PortfolioAnalysisService", () => {
     warnSpy.mockRestore();
   });
 
-  test("resolves CAPEX/OPEX from the Financial lookup when no override is set", async () => {
+  test("resolves CAPEX from the Financial lookup when no override is set", async () => {
     for (const category of [
       "Single Family House",
       "Multi family House",
@@ -395,13 +395,13 @@ describe("PortfolioAnalysisService", () => {
       expect(mockCalculateForAllScenarios).toHaveBeenLastCalledWith(
         expect.objectContaining({
           packageFinancialInputs: {
-            renovated: { capex: 8000, annualMaintenanceCost: 150 },
+            renovated: { capex: 8000, annualMaintenanceCost: 0 },
           },
         }),
       );
       expect(results["building-1"]).toMatchObject({
         status: "success",
-        costSource: { capexFromLookup: true, opexFromLookup: true },
+        costSource: { capexFromLookup: true, opexFromLookup: false },
       });
     }
   });
@@ -411,7 +411,7 @@ describe("PortfolioAnalysisService", () => {
       financialAssumptions,
       // Per-building CAPEX overrides; OPEX falls back to the global override.
       buildings: [createBuilding({ estimatedCapex: 25000 })],
-      selectedMeasures: ["wall-insulation"],
+      selectedMeasures: ["wall-insulation", "pv"],
       funding,
       projectLifetime: 20,
       onProgress: vi.fn(),
@@ -424,6 +424,32 @@ describe("PortfolioAnalysisService", () => {
       expect.objectContaining({
         packageFinancialInputs: {
           renovated: { capex: 25000, annualMaintenanceCost: 400 },
+        },
+      }),
+    );
+    expect(results["building-1"]).toMatchObject({
+      status: "success",
+      costSource: { capexFromLookup: false, opexFromLookup: false },
+    });
+  });
+
+  // A stored value would change the result with no field on screen showing it.
+  test("a package with no maintained measure ignores CSV and typed maintenance costs", async () => {
+    const results = await service.analyzePortfolio({
+      financialAssumptions,
+      buildings: [createBuilding({ annualMaintenanceCost: 300 })],
+      selectedMeasures: ["wall-insulation", "windows"],
+      funding,
+      projectLifetime: 20,
+      onProgress: vi.fn(),
+      globalCapex: 12000,
+      globalMaintenanceCost: 400,
+    });
+
+    expect(mockCalculateForAllScenarios).toHaveBeenCalledWith(
+      expect.objectContaining({
+        packageFinancialInputs: {
+          renovated: { capex: 12000, annualMaintenanceCost: 0 },
         },
       }),
     );

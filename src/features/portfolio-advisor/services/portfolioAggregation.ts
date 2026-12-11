@@ -12,7 +12,7 @@
  */
 
 import type { BuildingAnalysisResult } from "../context/types";
-import { baselineScenarioOf } from "./scenarioLookup";
+import { baselineScenarioOf, hasMaintenanceCost } from "./scenarioLookup";
 import {
   addOptional,
   aggregatePortfolioContributions,
@@ -41,6 +41,8 @@ export interface PortfolioPackageAggregate {
   totalCapexEur: number;
   totalNpvEur: number | undefined;
   totalAnnualMaintenanceEur: number | undefined;
+  /** False when no building's package has a measure that needs maintenance. */
+  hasMaintenanceCost: boolean;
 
   totalThermalNeedsBeforeKwh: number;
   totalThermalNeedsAfterKwh: number;
@@ -147,6 +149,7 @@ export function aggregatePortfolioPackage(input: {
     totalCapexEur: totals.totalCapexEur,
     totalNpvEur: totals.totalNpvEur,
     totalAnnualMaintenanceEur: totals.totalAnnualMaintenanceEur,
+    hasMaintenanceCost: results.some(hasMaintenanceCost),
     totalThermalNeedsBeforeKwh,
     totalThermalNeedsAfterKwh,
     totalDeliveredBeforeKwh: resolveOptional(deliveredBefore, contributors),
