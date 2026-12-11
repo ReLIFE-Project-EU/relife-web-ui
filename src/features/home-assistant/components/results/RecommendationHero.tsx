@@ -444,13 +444,13 @@ function formatThermalNeedsChange(changePct: number | null) {
   const roundedChange = Math.round(changePct);
 
   if (Math.abs(roundedChange) < 1) {
-    return "Keeps your thermal needs about the same";
+    return "Keeps your energy need for space heating and cooling about the same";
   }
 
   if (roundedChange < 0) {
     return (
       <>
-        Reduces your thermal needs by{" "}
+        Reduces your energy need for space heating and cooling by{" "}
         <b>{formatNumber(Math.abs(roundedChange))}%</b>
       </>
     );
@@ -458,7 +458,8 @@ function formatThermalNeedsChange(changePct: number | null) {
 
   return (
     <>
-      Increases your thermal needs by <b>{formatNumber(roundedChange)}%</b>
+      Increases your energy need for space heating and cooling by{" "}
+      <b>{formatNumber(roundedChange)}%</b>
     </>
   );
 }

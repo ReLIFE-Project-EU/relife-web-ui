@@ -27,6 +27,7 @@ import { ConceptMetricCard } from "../../../../components/shared/ConceptMetricCa
 import { ErrorAlert } from "../../../../components/shared/ErrorAlert";
 import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
 import { ReadingText } from "../../../../components/shared/ReadingText";
+import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import {
   formatMetricValue,
   readPooledPayback,
@@ -277,12 +278,9 @@ const PortfolioSummary = memo(function PortfolioSummary({
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         <Card withBorder radius="md" p="lg">
           <Stack gap="xs" h="100%">
-            <Box>
-              <Title order={5}>Energy use</Title>
-              <Text size="xs" c="dimmed">
-                Total annual building thermal needs.
-              </Text>
-            </Box>
+            <Title order={5}>
+              {relifeConcepts["annual-building-thermal-needs"].label}
+            </Title>
             {aggregate.totalThermalNeedsBeforeKwh > 0 ? (
               <Box mt="auto">
                 <EnergyChart
@@ -300,12 +298,9 @@ const PortfolioSummary = memo(function PortfolioSummary({
 
         <Card withBorder radius="md" p="lg">
           <Stack gap="xs" h="100%">
-            <Box>
-              <Title order={5}>System energy consumption</Title>
-              <Text size="xs" c="dimmed">
-                Total annual delivered energy.
-              </Text>
-            </Box>
+            <Title order={5}>
+              {relifeConcepts["system-energy-consumption"].label}
+            </Title>
             {deliveredBefore !== undefined && deliveredAfter !== undefined ? (
               <Box mt="auto">
                 <EnergyChart before={deliveredBefore} after={deliveredAfter} />

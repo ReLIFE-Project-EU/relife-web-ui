@@ -36,7 +36,7 @@ const SIMULATED_PACKAGES_NOTE =
 const SCALED_CAPTION =
   "Multiplies every simulated result by the scale factor. These are the energy figures shown in the results.";
 const SCALED_PV_NOTE =
-  "Grid electricity and system energy consumption exclude the PV electricity the building uses itself.";
+  "Grid electricity and delivered energy exclude the PV electricity the building uses itself.";
 const SCALE_FACTOR_CALCULATION =
   "Scale factor = Floor area ÷ Simulated floor area";
 
@@ -160,12 +160,12 @@ export function simulatedStep(
     tables: [
       table(columns, [
         quantityRow(
-          "Heating need",
+          "Energy need for space heating",
           QUANTITY.energy,
           energy.map((e) => e?.uni?.Q_ideal_heat_kWh),
         ),
         quantityRow(
-          "Cooling need",
+          "Energy need for space cooling",
           QUANTITY.energy,
           energy.map((e) => e?.uni?.Q_ideal_cool_kWh),
         ),
@@ -174,17 +174,17 @@ export function simulatedStep(
           energy.map((e) => e?.thermalNeed),
         ),
         quantityRow(
-          "Heating fuel",
+          "Space heating fuel",
           QUANTITY.energy,
           energy.map((e) => e?.uni?.E_delivered_thermal_kWh),
         ),
         quantityRow(
-          "Heating electricity",
+          "Space heating electricity",
           QUANTITY.energy,
           energy.map((e) => e?.uni?.E_delivered_electric_heat_kWh),
         ),
         quantityRow(
-          "Cooling electricity",
+          "Space cooling electricity",
           QUANTITY.energy,
           energy.map((e) => e?.uni?.E_delivered_electric_cool_kWh),
         ),

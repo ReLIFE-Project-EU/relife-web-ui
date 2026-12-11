@@ -38,23 +38,23 @@ export function EnergyMixDisplay() {
   return (
     <Card withBorder radius="md" p="lg">
       <Stack gap="lg">
-        <Title order={4}>Thermal needs breakdown</Title>
+        <Title order={4}>Energy need</Title>
 
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
           <DemandSection
-            title="Heating demand"
+            title="Space heating"
             value={heatingNeed}
             icon={<IconFlame size={16} color="var(--mantine-color-orange-6)" />}
           />
           <DemandSection
-            title="Cooling demand"
+            title="Space cooling"
             value={coolingNeed}
             icon={
               <IconSnowflake size={16} color="var(--mantine-color-blue-5)" />
             }
           />
           <DemandSection
-            title="Total HVAC demand"
+            title="Total"
             value={thermalNeed}
             icon={<IconFlame size={16} color="var(--mantine-color-gray-6)" />}
           />

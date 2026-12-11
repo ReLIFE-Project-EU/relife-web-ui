@@ -47,14 +47,14 @@ The modeled home as it is today, simulated on the same engine as the renovation 
 _Avoid_: current status, reference (the reference is the unmodified archetype)
 
 **Scenario energy**:
-The annual energy of one simulated scenario (baseline or renovation package), scaled to the modeled home: thermal need, delivered energy by carrier, primary energy, PV generation and indoor temperature.
+The annual energy of one simulated scenario (baseline or renovation package), scaled to the modeled home: energy need, delivered energy by carrier, primary energy, PV generation and indoor temperature.
 _Avoid_: estimation energy, ECM scaling
 
 ## Energy flows
 
-**Thermal need**:
+**Energy need**:
 The heat the rooms need added or removed in a year to hold the setpoints, before any equipment.
-_Avoid_: energy needs, demand
+_Avoid_: thermal need, demand
 
 **System electricity**:
 The electricity the heating and cooling systems use in a year, whatever its source.
@@ -74,8 +74,8 @@ The part of system electricity that the building buys from the grid.
 PV generation that the systems do not use at that hour and that goes to the grid; it does not reduce delivered energy.
 
 **Delivered energy**:
-The energy the building buys for heating and cooling: natural gas plus grid import.
-_Avoid_: delivered electricity (ambiguous)
+The energy the building buys for space heating and cooling: natural gas plus grid import.
+_Avoid_: delivered electricity (ambiguous), system energy consumption
 
 **Carrier**:
 The form in which delivered energy arrives: natural gas or grid electricity. PV self-consumption is not a carrier, because nobody delivers it.
@@ -117,10 +117,10 @@ _Avoid_: financing options
 A package's carrier savings in euros, expressed as the grid electricity that would cost the same at the Financial service's reference price.
 _Avoid_: annual energy savings (ambiguous)
 
-**Gas tariff**:
+**Gas price**:
 The price per gross kWh of natural gas used to value carrier savings; the user can edit it.
-_Avoid_: gas price (that is the reference gas price)
+_Avoid_: gas tariff
 
 **Reference gas price**:
-Eurostat's household natural-gas price for one country, or the EU average, that seeds the gas tariff.
+Eurostat's household natural-gas price for one country, or the EU average, that seeds the gas price.
 _Avoid_: default tariff, planning default

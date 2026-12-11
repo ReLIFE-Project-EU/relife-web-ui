@@ -69,7 +69,7 @@ export function EnergyCostChart({
     <section className={classes.panel} aria-label="Running cost">
       <div className={classes.panelHead}>
         <IconChartBar size={16} />
-        <h3>Heating &amp; cooling running cost</h3>
+        <h3>Space heating and cooling running cost</h3>
       </div>
 
       {!current?.carrierBreakdown || bars.length < 2 || highestCost <= 0 ? (

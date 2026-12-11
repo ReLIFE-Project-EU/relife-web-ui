@@ -52,7 +52,9 @@ export function PackageDeepDive({ aggregate, goal }: PackageDeepDiveProps) {
     <div className={shared.deep}>
       <div className={shared.deepCols}>
         <div>
-          <h3 className={shared.deepHeading}>Stock impact</h3>
+          <h3 className={shared.deepHeading}>
+            Stock impact: space heating and cooling
+          </h3>
           <div className={shared.tileGrid}>
             <ConceptMetricCard
               conceptId="modeled-property"

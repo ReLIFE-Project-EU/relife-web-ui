@@ -336,7 +336,7 @@ export function BuildingResultsTable({
               />
               <SortableTh
                 prefix="Reduction in"
-                label={relifeConcepts["annual-building-thermal-needs"].label}
+                label={compactConceptLabel("annual-building-thermal-needs")}
                 unit="%"
                 sortKey="energyReduction"
                 sort={sort}
@@ -346,7 +346,7 @@ export function BuildingResultsTable({
               />
               {showDeliveredEnergyColumn && (
                 <SortableTh
-                  label={relifeConcepts["system-energy-consumption"].label}
+                  label={compactConceptLabel("system-energy-consumption")}
                   unit={
                     energyBasis === "m2"
                       ? relifeConcepts["energy-intensity"].unit

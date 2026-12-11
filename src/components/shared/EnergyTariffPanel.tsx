@@ -45,7 +45,7 @@ function EnergyTariffForm({
   onApplyTariffs,
   isApplying = false,
   canApply = true,
-  applyLabel = "Apply tariffs",
+  applyLabel = "Apply prices",
 }: EnergyTariffPanelProps) {
   const [draftGas, setDraftGas] = useState<number | string | null>(
     gasTariff.isUserValue ? gasTariff.eurPerKwh : null,
@@ -106,7 +106,7 @@ function EnergyTariffForm({
   return (
     <Card
       component="section"
-      aria-label="Energy tariffs"
+      aria-label="Energy prices"
       withBorder
       radius="md"
       p="lg"
@@ -117,7 +117,7 @@ function EnergyTariffForm({
             <ThemeIcon color="blue" variant="light" size="lg" radius="md">
               <IconBolt size={18} />
             </ThemeIcon>
-            <Title order={4}>Energy tariffs</Title>
+            <Title order={4}>Energy prices</Title>
           </Group>
           <Badge
             variant="light"
@@ -128,14 +128,14 @@ function EnergyTariffForm({
               : isApplying
                 ? "Updating"
                 : hasMissingTariff
-                  ? "Missing tariff"
+                  ? "Missing price"
                   : isDirty
                     ? "Unsaved changes"
                     : "Applied"}
           </Badge>
         </Group>
         {!isDisabled && hasMissingTariff && (
-          <Alert color="yellow">Enter the missing tariff to continue.</Alert>
+          <Alert color="yellow">Enter the missing price to continue.</Alert>
         )}
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           {fields.map(
@@ -165,7 +165,7 @@ function EnergyTariffForm({
                   <Button
                     variant="subtle"
                     size="xs"
-                    aria-label={`Reset ${fuel} tariff`}
+                    aria-label={`Reset ${fuel} price`}
                     onClick={() => onChange(null)}
                     disabled={isDisabled || tariff.reference.eurPerKwh === null}
                   >

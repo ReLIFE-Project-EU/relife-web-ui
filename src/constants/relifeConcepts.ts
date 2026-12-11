@@ -157,13 +157,13 @@ export function compactConceptLabel(conceptId: ConceptId): string {
 export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
   "electricity-tariff": {
     id: "electricity-tariff",
-    label: "Electricity tariff",
+    label: "Electricity price",
     description: "First-year grid electricity price.",
     unit: "€/kWh",
   },
   "gas-tariff": {
     id: "gas-tariff",
-    label: "Gas tariff",
+    label: "Gas price",
     description: "Natural gas price per gross kWh.",
     unit: "€/kWh",
   },
@@ -186,7 +186,8 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
   },
   "annual-building-thermal-needs": {
     id: "annual-building-thermal-needs",
-    label: "Annual building thermal needs",
+    label: "Energy need for space heating and cooling",
+    shortLabel: "Energy need",
     description:
       "Heat that must be added or removed each year to keep rooms at the set temperatures.",
     unit: "kWh thermal/year",
@@ -194,9 +195,10 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
   },
   "system-energy-consumption": {
     id: "system-energy-consumption",
-    label: "System energy consumption",
+    label: "Delivered energy for space heating and cooling",
+    shortLabel: "Delivered energy",
     description:
-      "Energy supplied for heating and cooling each year, after system efficiency and on-site solar electricity.",
+      "Energy supplied for space heating and cooling each year, after system efficiency and on-site solar electricity.",
     unit: "kWh delivered/year",
     caveat: "Hot water, lighting and appliances are not included.",
   },
@@ -214,9 +216,10 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
   },
   "primary-energy": {
     id: "primary-energy",
-    label: "Primary energy",
+    label: "Primary energy for space heating and cooling",
+    shortLabel: "Primary energy",
     description:
-      "Energy needed to supply heating and cooling, including the energy used to produce and deliver it.",
+      "Energy needed to supply space heating and cooling, including the energy used to produce and deliver it.",
     unit: "kWh primary/year",
     caveat: "Hot water, lighting and appliances are not included.",
   },
@@ -236,21 +239,22 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     id: "pv-self-consumption",
     label: "PV self-consumption",
     description:
-      "Solar electricity used on site for heating and cooling in a year.",
+      "Solar electricity used on site for space heating and cooling in a year.",
     unit: "kWh/year",
   },
   "pv-grid-export": {
     id: "pv-grid-export",
     label: "PV grid export",
     description:
-      "Solar electricity sent to the grid after covering heating and cooling.",
+      "Solar electricity sent to the grid after covering space heating and cooling.",
     unit: "kWh/year",
   },
   "operational-co2-emissions": {
     id: "operational-co2-emissions",
-    label: "CO₂ emissions",
+    label: "CO₂ emissions from space heating and cooling",
+    shortLabel: "CO₂ emissions",
     description:
-      "Greenhouse gases released each year to produce the energy used for heating and cooling.",
+      "Greenhouse gases released each year to produce the energy used for space heating and cooling.",
     unit: "t CO₂e/year",
     caveat:
       "Hot water, lighting, appliances and renovation materials are not included.",
@@ -275,7 +279,7 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     id: "whole-life-carbon",
     label: "Lifetime carbon",
     description:
-      "Material emissions plus heating and cooling emissions over the project lifetime.",
+      "Material emissions plus space heating and cooling emissions over the project lifetime.",
     unit: "t CO₂e",
     caveat: "A total, not a saving.",
   },
@@ -411,7 +415,7 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     id: "rse-total-co2-reduction",
     label: "Total annual CO₂ reduction",
     description:
-      "Annual heating and cooling emissions reduction across all properties.",
+      "Annual space heating and cooling emissions reduction across all properties.",
     unit: "t CO₂e/year",
   },
   "rse-renovatable-buildings": {
@@ -432,12 +436,12 @@ const envelopeMeasureEffect = (
     {
       kind: "lowers",
       conceptId: "annual-building-thermal-needs",
-      label: "Lowers thermal needs",
+      label: "Lowers energy need",
     },
     {
       kind: "indirectly-lowers",
       conceptId: "system-energy-consumption",
-      label: "Indirectly lowers system energy",
+      label: "Indirectly lowers delivered energy",
     },
   ],
   doesNotAffect: [],
@@ -451,14 +455,14 @@ const systemMeasureEffect = (
     {
       kind: "lowers",
       conceptId: "system-energy-consumption",
-      label: "Lowers system energy",
+      label: "Lowers delivered energy",
     },
   ],
   doesNotAffect: [
     {
       kind: "does-not-lower",
       conceptId: "annual-building-thermal-needs",
-      label: "Does not lower thermal needs",
+      label: "Does not lower energy need",
     },
   ],
 });
@@ -504,7 +508,7 @@ export const measureEffectProfiles: Record<
       {
         kind: "does-not-lower",
         conceptId: "annual-building-thermal-needs",
-        label: "Does not lower thermal needs",
+        label: "Does not lower energy need",
       },
     ],
   },

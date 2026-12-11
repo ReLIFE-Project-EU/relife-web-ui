@@ -24,7 +24,7 @@ const MONTHS_PER_YEAR = 12;
 
 const PACKAGES_CAPTION =
   "Targets each package sets. A dash means the package leaves that part as it is.";
-const ANNUAL_COST_LABEL = "Annual energy cost";
+const ANNUAL_COST_LABEL = "Annual space heating and cooling cost";
 const RENOVATION_COST_LABEL = "Renovation cost";
 const YEARLY_SAVINGS_LABEL = "Yearly savings";
 const ELECTRICITY_SAVINGS_LABEL = "Savings as electricity";
@@ -147,9 +147,9 @@ export function energyCostStep(
   const saving = `Saving vs ${current}`;
 
   return {
-    title: "Energy cost",
+    title: "Space heating and cooling cost",
     actor: "web-ui",
-    caption: `Prices gas and grid electricity at your tariffs and compares each package with ${current}.`,
+    caption: `Prices gas and grid electricity at your prices and compares each package with ${current}.`,
     calculations: [
       `${ANNUAL_COST_LABEL} = Gas ÷ ${NATURAL_GAS_NET_PER_GROSS_KWH} × ${price(gas)} + Grid electricity × ${price(reference)}. The simulation gives gas in net kWh, gas is billed per gross kWh, and one gross kWh holds ${NATURAL_GAS_NET_PER_GROSS_KWH} net kWh.`,
       `${ELECTRICITY_SAVINGS_LABEL} = ${saving} ÷ ${price(reference)}. The financial model takes savings as kWh of electricity at a single price.`,
