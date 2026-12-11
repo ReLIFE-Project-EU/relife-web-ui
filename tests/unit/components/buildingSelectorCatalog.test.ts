@@ -49,18 +49,8 @@ function createService(
 ): BuildingSelectorService {
   return {
     detectCountryFromCoords: vi.fn(() => "France"),
-    findMatchingArchetype: vi.fn(),
     getArchetypeDetails,
     getArchetypes: vi.fn(async () => archetypes),
-    getAvailableCategories: vi.fn(async () => ["Single Family House"]),
-    getAvailablePeriods: vi.fn(async () => ({
-      periods: ["1980-1989"],
-      recommendedPeriod: "1980-1989",
-      detectedCountry: "France",
-      sourceCountry: "France",
-      scope: "local" as const,
-      reason: null,
-    })),
   };
 }
 

@@ -1,7 +1,4 @@
-import {
-  getCountryDisplayNameByCode,
-  getCountryReferenceLocation,
-} from "../utils/countries";
+import { getCountryDisplayNameByCode } from "../utils/countries";
 import { detectEuropeanCountryCode } from "../utils/geo/europeanCountryDetector";
 
 /**
@@ -48,10 +45,4 @@ export function detectCountry(
   void _calculateDistance;
   const countryCode = detectEuropeanCountryCode(coords);
   return getCountryDisplayNameByCode(countryCode) ?? null;
-}
-
-export function getReferenceLocationForCountry(
-  country: string,
-): { lat: number; lng: number } | undefined {
-  return getCountryReferenceLocation(country);
 }

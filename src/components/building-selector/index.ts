@@ -6,8 +6,6 @@ export type {
   BuildingSelectorHandle,
   BuildingSelectorHost,
   BuildingSelectorInitialValue,
-  BuildingSelectorMatchMeta,
-  BuildingSelectorMode,
   BuildingSelectorSelection,
   BuildingSelectorService,
 } from "./types";

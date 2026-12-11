@@ -28,23 +28,6 @@ import type { APIPropertyType } from "../utils/apiMappings";
 import type { AuditCtx } from "../utils/auditLogger";
 import type { TariffReference } from "./energyTariffService";
 
-export type PeriodAvailabilityScope = "local" | "fallback";
-
-export type PeriodAvailabilityReason =
-  | "normalized-country-alias"
-  | "no-local-archetypes"
-  | "no-local-periods"
-  | null;
-
-export interface PeriodAvailabilityResult {
-  periods: string[];
-  recommendedPeriod: string | null;
-  detectedCountry: string | null;
-  sourceCountry: string | null;
-  scope: PeriodAvailabilityScope;
-  reason: PeriodAvailabilityReason;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Archetype Matching Types
 // ─────────────────────────────────────────────────────────────────────────────
@@ -97,22 +80,6 @@ export interface IBuildingService {
     coords?: { lat: number; lng: number } | null,
     country?: string | null,
   ): Promise<ArchetypeMatchResult | null>;
-
-  /**
-   * Get available building categories based on coordinates
-   */
-  getAvailableCategories(
-    coords?: { lat: number; lng: number } | null,
-  ): Promise<string[]>;
-
-  /**
-   * Get available construction periods for a category.
-   * When country is provided, returns only periods available in that country.
-   */
-  getAvailablePeriods(
-    category: string,
-    country?: string,
-  ): Promise<PeriodAvailabilityResult>;
 
   /**
    * Get full archetype details including BUI and System payloads

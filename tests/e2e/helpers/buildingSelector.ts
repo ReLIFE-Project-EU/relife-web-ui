@@ -1,36 +1,30 @@
 /**
- * Shared driver for the catalog ("browse") mode of the BuildingSelector
- * component (src/components/building-selector/). Used by the HRA step 1 and
- * the PRA manual-add drawer, which host the same component with different
- * copy (chooseLabel is "Choose this" for HRA, "Select" for PRA).
+ * Shared driver for the BuildingSelector component
+ * (src/components/building-selector/). Used by the HRA step 1 and the PRA
+ * manual-add drawer, which host the same component with different copy.
  *
- * Browse-mode selection publishes the archetype's own coordinates, so no map
- * interaction is needed to satisfy the location requirement.
+ * The building stays at the archetype's catalogue location, so no map
+ * interaction is needed.
  */
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export async function chooseCatalogArchetype(
+export async function chooseArchetype(
   page: Page,
   root: Page | Locator,
-  opts: { country: string; category: string; chooseLabel: string },
+  opts: { country: string; buildingType: string; period: string },
 ): Promise<void> {
-  // Filter dropdowns render their options in a body-level portal, so option
-  // clicks go through `page` even when the selector lives inside a drawer.
-  await root.getByPlaceholder("Country").click();
+  // Dropdowns render their options in a body-level portal, so option clicks
+  // go through `page` even when the selector lives inside a drawer.
+  await root.getByRole("textbox", { name: "Country" }).click();
   await page.getByRole("option", { name: opts.country, exact: true }).click();
 
-  await root.getByPlaceholder("Type").click();
-  await page.getByRole("option", { name: opts.category, exact: true }).click();
+  await root.getByRole("radio", { name: opts.buildingType }).click();
 
-  await root
-    .getByRole("button", { name: opts.chooseLabel, exact: true })
-    .first()
-    .click();
+  await root.getByRole("textbox", { name: "Construction period" }).click();
+  await page.getByRole("option", { name: opts.period, exact: true }).click();
 
-  // Selection is confirmed asynchronously (archetype details fetch); the row
-  // button flips to "Selected" once the selection has been published.
-  await expect(
-    root.getByRole("button", { name: "Selected", exact: true }).first(),
-  ).toBeVisible();
+  // The archetype is selected asynchronously (details fetch); the location
+  // section appears once the selection has been published.
+  await expect(root.getByText("2. Location", { exact: true })).toBeVisible();
 }

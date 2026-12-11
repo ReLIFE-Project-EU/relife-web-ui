@@ -16,7 +16,6 @@ import {
 } from "../utils/archetypeModifier";
 import { extractArchetypePeriod } from "../utils/archetypePeriod";
 import {
-  compareConstructionPeriods,
   constructionPeriodsEqual,
   deriveConstructionYear,
   normalizeConstructionPeriod,
@@ -25,7 +24,6 @@ import {
   MAX_EU_DISTANCE_KM,
   detectCountry,
   getArchetypeLocation,
-  getReferenceLocationForCountry,
 } from "../constants/archetypeLocations";
 import type {
   ArchetypeMatchAlternative,
@@ -33,9 +31,8 @@ import type {
   ArchetypeScoreBreakdown,
   IBuildingService,
   MatchQuality,
-  PeriodAvailabilityResult,
 } from "./types";
-import { countryNamesEqual, normalizeCountryName } from "../utils/countries";
+import { countryNamesEqual } from "../utils/countries";
 
 // Scoring weights for archetype matching
 const W_COUNTRY = 100;
@@ -49,69 +46,6 @@ const MAX_PERIOD_YEAR_GAP = 80;
 export class BuildingService implements IBuildingService {
   private archetypesCache: ArchetypeInfo[] | null = null;
   private archetypeDetailsCache: Map<string, ArchetypeDetails> = new Map();
-
-  private collectPeriods(archetypes: ArchetypeInfo[]): string[] {
-    const periods = new Set<string>();
-    archetypes.forEach((archetype) => {
-      const period = extractArchetypePeriod(archetype.name);
-      if (period) {
-        periods.add(period);
-      }
-    });
-
-    return Array.from(periods).sort(compareConstructionPeriods);
-  }
-
-  private getRecommendedArchetype(
-    archetypes: ArchetypeInfo[],
-    detectedCountry?: string | null,
-  ): ArchetypeInfo | null {
-    if (archetypes.length === 0) {
-      return null;
-    }
-
-    const normalizedCountry = normalizeCountryName(detectedCountry) ?? null;
-    if (normalizedCountry) {
-      const localArchetype = archetypes.find((archetype) =>
-        countryNamesEqual(archetype.country, normalizedCountry),
-      );
-      if (localArchetype) {
-        return localArchetype;
-      }
-
-      const userLocation = getReferenceLocationForCountry(normalizedCountry);
-      if (userLocation) {
-        const scored = archetypes
-          .map((archetype) => {
-            const referenceLocation = getArchetypeLocation(archetype);
-            if (!referenceLocation) {
-              return { archetype, distance: Infinity };
-            }
-
-            return {
-              archetype,
-              distance: calculateDistance(
-                userLocation.lat,
-                userLocation.lng,
-                referenceLocation.lat,
-                referenceLocation.lng,
-              ),
-            };
-          })
-          .sort((left, right) => left.distance - right.distance);
-
-        if (scored[0]) {
-          return scored[0].archetype;
-        }
-      }
-    }
-
-    return [...archetypes].sort((left, right) =>
-      `${normalizeCountryName(left.country) ?? left.country}:${left.name}`.localeCompare(
-        `${normalizeCountryName(right.country) ?? right.country}:${right.name}`,
-      ),
-    )[0];
-  }
 
   /**
    * Get available archetypes (cached)
@@ -363,136 +297,6 @@ export class BuildingService implements IBuildingService {
 
     this.archetypeDetailsCache.set(cacheKey, details);
     return details;
-  }
-
-  /**
-   * Get building categories ordered by distance to the nearest archetype.
-   */
-  async getAvailableCategories(
-    coords?: { lat: number; lng: number } | null,
-  ): Promise<string[]> {
-    const allArchetypes = await this.getArchetypes();
-
-    // If no coordinates, return all unique categories
-    if (!coords || coords.lat === null || coords.lng === null) {
-      return Array.from(new Set(allArchetypes.map((a) => a.category))).sort();
-    }
-
-    // With coordinates, return categories sorted by nearest archetype
-    const categoriesWithDistance = Array.from(
-      new Set(allArchetypes.map((a) => a.category)),
-    ).map((category) => {
-      // Find nearest archetype in this category using reference locations
-      const categoryArchetypes = allArchetypes.filter(
-        (a) => a.category === category,
-      );
-      const distances = categoryArchetypes.map((archetype) => {
-        const refLocation = getArchetypeLocation(archetype);
-        if (!refLocation) return Infinity;
-        return calculateDistance(
-          coords.lat!,
-          coords.lng!,
-          refLocation.lat,
-          refLocation.lng,
-        );
-      });
-      const minDistance = Math.min(...distances);
-      return { category, distance: minDistance };
-    });
-
-    // Sort by distance and return category names
-    categoriesWithDistance.sort((a, b) => a.distance - b.distance);
-    return categoriesWithDistance.map((c) => c.category);
-  }
-
-  /**
-   * Get available construction periods for a given category.
-   * When country is provided, returns only periods available in that country.
-   * Falls back to all periods for the category when no local periods exist
-   * (e.g. user is in a country not yet covered by archetypes), so the UI
-   * never shows an empty dropdown.
-   */
-  async getAvailablePeriods(
-    category: string,
-    country?: string,
-  ): Promise<PeriodAvailabilityResult> {
-    const archetypes = await this.getArchetypes();
-    const categoryArchetypes = archetypes.filter(
-      (a) => a.category === category,
-    );
-    const normalizedCountry = normalizeCountryName(country) ?? null;
-    const aliasNormalized =
-      Boolean(country) &&
-      Boolean(normalizedCountry) &&
-      country!.trim() !== normalizedCountry;
-
-    if (normalizedCountry) {
-      const localArchetypes = categoryArchetypes.filter((archetype) =>
-        countryNamesEqual(archetype.country, normalizedCountry),
-      );
-      const localPeriods = this.collectPeriods(localArchetypes);
-      const localRecommendation = this.getRecommendedArchetype(
-        localArchetypes,
-        normalizedCountry,
-      );
-
-      // Only apply country filter when it yields results
-      if (localArchetypes.length > 0 && localPeriods.length > 0) {
-        return {
-          periods: localPeriods,
-          recommendedPeriod: localRecommendation
-            ? extractArchetypePeriod(localRecommendation.name)
-            : (localPeriods[0] ?? null),
-          detectedCountry: normalizedCountry,
-          sourceCountry: normalizedCountry,
-          scope: "local",
-          reason: aliasNormalized ? "normalized-country-alias" : null,
-        };
-      }
-
-      if (localArchetypes.length > 0) {
-        const fallbackRecommendation = this.getRecommendedArchetype(
-          categoryArchetypes,
-          normalizedCountry,
-        );
-        const fallbackPeriods = this.collectPeriods(categoryArchetypes);
-
-        return {
-          periods: fallbackPeriods,
-          recommendedPeriod: fallbackRecommendation
-            ? extractArchetypePeriod(fallbackRecommendation.name)
-            : (fallbackPeriods[0] ?? null),
-          detectedCountry: normalizedCountry,
-          sourceCountry: fallbackRecommendation
-            ? (normalizeCountryName(fallbackRecommendation.country) ??
-              fallbackRecommendation.country)
-            : null,
-          scope: "fallback",
-          reason: "no-local-periods",
-        };
-      }
-      // Fall through to all-country periods below
-    }
-
-    const periods = this.collectPeriods(categoryArchetypes);
-    const fallbackRecommendation = this.getRecommendedArchetype(
-      categoryArchetypes,
-      normalizedCountry,
-    );
-
-    return {
-      periods,
-      recommendedPeriod: fallbackRecommendation
-        ? extractArchetypePeriod(fallbackRecommendation.name)
-        : (periods[0] ?? null),
-      detectedCountry: normalizedCountry,
-      sourceCountry: fallbackRecommendation
-        ? (normalizeCountryName(fallbackRecommendation.country) ??
-          fallbackRecommendation.country)
-        : null,
-      scope: normalizedCountry ? "fallback" : "local",
-      reason: normalizedCountry ? "no-local-archetypes" : null,
-    };
   }
 }
 

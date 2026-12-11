@@ -1,5 +1,5 @@
-import { Alert, Box, Card, SegmentedControl, Stack, Text } from "@mantine/core";
-import { useDebouncedValue, useDisclosure } from "@mantine/hooks";
+import { Alert, Box, Card, Stack, Text } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import {
   useCallback,
@@ -11,15 +11,22 @@ import {
 } from "react";
 import type { ArchetypeDetails } from "../../types/archetype";
 import type { ArchetypeInfo } from "../../types/forecasting";
-import type { ArchetypeMatchResult } from "../../services/types";
-import { constructionPeriodsEqual } from "../../utils/apiMappings";
 import { validateModifications } from "../../utils/archetypeModifier";
 import { checkAreaArchetypeMismatch } from "../../utils/inputSanityChecks";
 import { AdjustmentPanel } from "./AdjustmentPanel";
-import { BrowseMode } from "./BrowseMode";
-import { MapMode } from "./MapMode";
-import { buildMatchFallbackText } from "./matchMessages";
-import { SELECTOR_COPY, formatNumber } from "./selectorConfig";
+import {
+  applyArchetypeChoice,
+  deriveArchetypeChoices,
+  EMPTY_ARCHETYPE_CHOICE,
+  type ArchetypeChoice,
+} from "./archetypeChoices";
+import { ArchetypeSection } from "./ArchetypeSection";
+import { LocationSection } from "./LocationSection";
+import {
+  COORDINATE_DECIMALS,
+  SELECTOR_COPY,
+  formatNumber,
+} from "./selectorConfig";
 import { useArchetypeCatalog } from "./useArchetypeCatalog";
 import {
   buildDraftFromDetails,
@@ -32,16 +39,19 @@ import {
 } from "./buildingSelectorUtils";
 import type {
   BuildingSelectorAdjustmentScope,
+  BuildingSelectorCoordinates,
   BuildingSelectorDraft,
   BuildingSelectorHandle,
   BuildingSelectorHost,
   BuildingSelectorInitialValue,
-  BuildingSelectorMode,
   BuildingSelectorSelection,
   BuildingSelectorService,
 } from "./types";
 
-const BROWSE_RESULT_LIMIT = 10;
+function roundCoordinate(value: number): number {
+  const factor = 10 ** COORDINATE_DECIMALS;
+  return Math.round(value * factor) / factor;
+}
 
 /** Compares drafts, not derived modifications: the flat's area, the block floor
  *  count and the apartment level never become BuildingModifications. */
@@ -61,36 +71,28 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+function initialCoords(
+  initialValue: BuildingSelectorInitialValue | undefined,
+): BuildingSelectorCoordinates | null {
+  const { lat, lng } = initialValue?.coords ?? {};
+  return typeof lat === "number" && typeof lng === "number"
+    ? { lat, lng }
+    : null;
+}
+
 function buildInitialValueSignature(
   initialValue: BuildingSelectorInitialValue | undefined,
 ): string | null {
   if (!initialValue?.archetype) return null;
 
   return JSON.stringify({
-    mode: initialValue.mode ?? "browse",
     archetypeKey: getArchetypeKey(initialValue.archetype),
-    country: initialValue.country ?? null,
-    category: initialValue.category ?? null,
-    constructionPeriod: initialValue.constructionPeriod ?? null,
-    lat: initialValue.coords?.lat ?? null,
-    lng: initialValue.coords?.lng ?? null,
+    coords: initialCoords(initialValue),
     floorArea: initialValue.floorArea ?? null,
     numberOfFloors: initialValue.numberOfFloors ?? null,
     apartmentLocation: initialValue.apartmentLocation ?? null,
     modifications: initialValue.modifications ?? null,
   });
-}
-
-/** Identifies the map inputs a match was made from; null until all are set. */
-function buildMapInputsKey(
-  lat: number | null | undefined,
-  lng: number | null | undefined,
-  category: string | null | undefined,
-  period: string | null | undefined,
-): string | null {
-  if (typeof lat !== "number" || typeof lng !== "number") return null;
-  if (!category || !period) return null;
-  return JSON.stringify([lat, lng, category, period]);
 }
 
 interface BuildingSelectorProps {
@@ -118,9 +120,6 @@ export function BuildingSelector({
   ref,
 }: BuildingSelectorProps) {
   const copy = SELECTOR_COPY[host];
-  const [mode, setMode] = useState<BuildingSelectorMode>(
-    initialValue?.mode ?? "browse",
-  );
   const {
     archetypes,
     detailsByKey,
@@ -132,165 +131,124 @@ export function BuildingSelector({
     preloadDetails,
   } = useArchetypeCatalog(service);
 
-  const [search, setSearch] = useState("");
-  const [browseCountry, setBrowseCountry] = useState<string | null>(null);
-  const [browseCategory, setBrowseCategory] = useState<string | null>(null);
-  const [browsePeriod, setBrowsePeriod] = useState<string | null>(null);
-  const [browseSelectingKey, setBrowseSelectingKey] = useState<string | null>(
-    null,
-  );
-  const [browseError, setBrowseError] = useState<string | null>(null);
-
-  const [mapLat, setMapLat] = useState<number | null>(
-    typeof initialValue?.coords?.lat === "number"
-      ? initialValue.coords.lat
-      : null,
-  );
-  const [mapLng, setMapLng] = useState<number | null>(
-    typeof initialValue?.coords?.lng === "number"
-      ? initialValue.coords.lng
-      : null,
-  );
-  const [debouncedLat] = useDebouncedValue(mapLat, 400);
-  const [debouncedLng] = useDebouncedValue(mapLng, 400);
-  const [mapCategories, setMapCategories] = useState<string[]>([]);
-  const [mapCategory, setMapCategory] = useState<string | null>(
-    initialValue?.category ?? null,
-  );
-  const [mapPeriods, setMapPeriods] = useState<string[]>([]);
-  const [mapPeriod, setMapPeriod] = useState<string | null>(
-    initialValue?.constructionPeriod ?? null,
-  );
-
+  const [choice, setChoice] = useState<ArchetypeChoice>(EMPTY_ARCHETYPE_CHOICE);
+  const [coords, setCoords] = useState(() => initialCoords(initialValue));
+  const [selectingKey, setSelectingKey] = useState<string | null>(null);
+  const [selectError, setSelectError] = useState<string | null>(null);
   const [selectedDetails, setSelectedDetails] =
     useState<ArchetypeDetails | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<BuildingSelectorDraft | null>(null);
-  const [matchResult, setMatchResult] = useState<ArchetypeMatchResult | null>(
-    null,
-  );
-  const [isMatching, setIsMatching] = useState(false);
-  const [matchError, setMatchError] = useState<string | null>(null);
   const [appliedDraft, setAppliedDraft] =
     useState<BuildingSelectorDraft | null>(null);
   const [
     adjustmentsOpen,
-    { toggle: toggleAdjustments, open: openAdjustments },
+    {
+      toggle: toggleAdjustments,
+      open: openAdjustments,
+      close: closeAdjustments,
+    },
   ] = useDisclosure(false);
-  const periodRequestIdRef = useRef(0);
-  const matchRequestIdRef = useRef(0);
+  const selectRequestIdRef = useRef(0);
   const lastInitialValueSignatureRef = useRef<string | null>(null);
-  // Map inputs of a restored pick: showing it again must not re-run the match.
-  const restoredMapInputsRef = useRef<string | null>(null);
+  // The pin as of the latest event; an archetype that finishes loading after
+  // the pin moved must be published at the new point.
+  const coordsRef = useRef(coords);
 
-  const detectedCountry = useMemo(() => {
-    if (debouncedLat === null || debouncedLng === null) return null;
-    return service.detectCountryFromCoords({
-      lat: debouncedLat,
-      lng: debouncedLng,
-    });
-  }, [debouncedLat, debouncedLng, service]);
+  const options = useMemo(
+    () => deriveArchetypeChoices(archetypes, choice),
+    [archetypes, choice],
+  );
 
   const initialValueSignature = useMemo(
     () => buildInitialValueSignature(initialValue),
     [initialValue],
   );
 
+  const updateCoords = useCallback(
+    (next: BuildingSelectorCoordinates | null) => {
+      coordsRef.current = next;
+      setCoords(next);
+    },
+    [],
+  );
+
+  /** Drops the archetype; the three answers and the pin stay. */
   const clearSelection = useCallback(
     (notify = true) => {
+      selectRequestIdRef.current += 1;
+      // The host's emptied value that follows is this change, not a reset.
+      if (notify) lastInitialValueSignatureRef.current = null;
+      setSelectingKey(null);
       setSelectedDetails(null);
       setSelectedKey(null);
       setDraft(null);
-      setMatchResult(null);
-      setMatchError(null);
       setAppliedDraft(null);
       if (notify) onSelectionChange(null);
     },
     [onSelectionChange],
   );
 
-  useImperativeHandle(ref, () => ({
-    reset: () => {
-      clearSelection(true);
-      setMode("browse");
-      setSearch("");
-      setBrowseCountry(null);
-      setBrowseCategory(null);
-      setBrowsePeriod(null);
-      setMapLat(null);
-      setMapLng(null);
-      setMapCategory(null);
-      setMapPeriod(null);
-      setMapCategories([]);
-      setMapPeriods([]);
-      setBrowseError(null);
-      setIsMatching(false);
-      lastInitialValueSignatureRef.current = null;
+  const resetAll = useCallback(
+    (notify: boolean) => {
+      clearSelection(notify);
+      setChoice(EMPTY_ARCHETYPE_CHOICE);
+      updateCoords(null);
+      setSelectError(null);
+      closeAdjustments();
     },
-  }));
+    [clearSelection, closeAdjustments, updateCoords],
+  );
+
+  useImperativeHandle(ref, () => ({ reset: () => resetAll(true) }));
+
+  const hostRestores = initialValue !== undefined;
 
   const publishSelection = useCallback(
-    (params: {
-      mode: BuildingSelectorMode;
-      details: ArchetypeDetails;
-      nextDraft: BuildingSelectorDraft;
-      coords: { lat: number; lng: number } | null;
-      country: string;
-      constructionPeriod: string;
-      nextMatchResult?: ArchetypeMatchResult;
-    }) => {
-      setAppliedDraft(params.nextDraft);
-      onSelectionChange(
-        buildSelection({
-          mode: params.mode,
-          details: params.details,
-          draft: params.nextDraft,
-          scope: adjustmentScope,
-          country: params.country,
-          constructionPeriod: params.constructionPeriod,
-          coords: params.coords,
-          matchResult: params.nextMatchResult,
-          flatUnit: flatUnitMode,
-        }),
-      );
-      // Surface the flat defaults (apartment area + level) right away so the
-      // user sees and can correct what will be modeled.
-      if (isFlatUnitSelection(flatUnitMode, params.details)) {
-        openAdjustments();
+    (
+      details: ArchetypeDetails,
+      nextDraft: BuildingSelectorDraft,
+      pin: BuildingSelectorCoordinates | null,
+    ) => {
+      const selection = buildSelection({
+        details,
+        draft: nextDraft,
+        scope: adjustmentScope,
+        // A building pinned in another country belongs to that country.
+        country:
+          (pin && service.detectCountryFromCoords(pin)) || details.country,
+        coords: pin,
+        flatUnit: flatUnitMode,
+      });
+      // The host hands this selection back as its value; that is not a
+      // restore, and running one would drop unsaved adjustments.
+      if (hostRestores) {
+        lastInitialValueSignatureRef.current =
+          buildInitialValueSignature(selection);
       }
+      setAppliedDraft(nextDraft);
+      onSelectionChange(selection);
     },
-    [adjustmentScope, flatUnitMode, onSelectionChange, openAdjustments],
+    [adjustmentScope, flatUnitMode, hostRestores, onSelectionChange, service],
   );
 
   useEffect(() => {
     if (!initialValueSignature || !initialValue?.archetype) {
-      if (lastInitialValueSignatureRef.current !== null) {
+      if (lastInitialValueSignatureRef.current === null) return;
+      // The host dropped a restored building (start over): empty the selector.
+      let stale = false;
+      queueMicrotask(() => {
+        if (stale) return;
         lastInitialValueSignatureRef.current = null;
-        clearSelection(false);
-        setMapLat(
-          typeof initialValue?.coords?.lat === "number"
-            ? initialValue.coords.lat
-            : null,
-        );
-        setMapLng(
-          typeof initialValue?.coords?.lng === "number"
-            ? initialValue.coords.lng
-            : null,
-        );
-        setMapCategory(initialValue?.category ?? null);
-        setMapPeriod(initialValue?.constructionPeriod ?? null);
-      }
-      return;
+        resetAll(false);
+      });
+      return () => {
+        stale = true;
+      };
     }
 
     if (lastInitialValueSignatureRef.current === initialValueSignature) return;
     lastInitialValueSignatureRef.current = initialValueSignature;
-    restoredMapInputsRef.current = buildMapInputsKey(
-      initialValue.coords?.lat,
-      initialValue.coords?.lng,
-      initialValue.category,
-      initialValue.constructionPeriod,
-    );
     let cancelled = false;
     let settled = false;
 
@@ -299,9 +257,6 @@ export function BuildingSelector({
       .then((details) => {
         settled = true;
         if (cancelled) return;
-        const key = getArchetypeKey(details);
-        const period =
-          initialValue.constructionPeriod ?? getArchetypePeriod(details);
         const nextDraft = buildDraftFromDetails(
           details,
           initialValue.modifications,
@@ -317,18 +272,15 @@ export function BuildingSelector({
 
         cacheDetails(details);
         setSelectedDetails(details);
-        setSelectedKey(key);
+        setSelectedKey(getArchetypeKey(details));
         setDraft(nextDraft);
         setAppliedDraft(nextDraft);
-        setBrowseCategory(initialValue.category ?? details.category);
-        setBrowsePeriod(period);
-        setBrowseCountry(
-          getDisplayCountry(initialValue.country ?? details.country),
-        );
-        setMapCategory(initialValue.category ?? details.category);
-        setMapPeriod(period);
-        setMapLat(initialValue.coords?.lat ?? null);
-        setMapLng(initialValue.coords?.lng ?? null);
+        setChoice({
+          country: getDisplayCountry(details.country),
+          category: details.category,
+          period: getArchetypePeriod(details),
+        });
+        updateCoords(initialCoords(initialValue));
       })
       .catch(() => {
         settled = true;
@@ -346,239 +298,99 @@ export function BuildingSelector({
     flatUnitMode,
     initialValue,
     initialValueSignature,
+    resetAll,
     service,
+    updateCoords,
   ]);
 
-  const browseFiltered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return archetypes.filter((archetype) => {
-      const country = getDisplayCountry(archetype.country);
-      const period = getArchetypePeriod(archetype);
-      if (browseCountry && country !== browseCountry) return false;
-      if (browseCategory && archetype.category !== browseCategory) return false;
-      if (browsePeriod && period !== browsePeriod) return false;
-      if (!query) return true;
-
-      return `${country} ${archetype.category} ${period} ${archetype.name}`
-        .toLowerCase()
-        .includes(query);
-    });
-  }, [archetypes, browseCategory, browseCountry, browsePeriod, search]);
-
-  const visibleBrowseItems = useMemo(
-    () => browseFiltered.slice(0, BROWSE_RESULT_LIMIT),
-    [browseFiltered],
-  );
-
   useEffect(() => {
-    return preloadDetails(visibleBrowseItems);
-  }, [preloadDetails, visibleBrowseItems]);
+    return preloadDetails(options.matches);
+  }, [options.matches, preloadDetails]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const coords =
-      debouncedLat !== null && debouncedLng !== null
-        ? { lat: debouncedLat, lng: debouncedLng }
-        : null;
-
-    service
-      .getAvailableCategories(coords)
-      .then((categories) => {
-        if (!cancelled) setMapCategories(categories);
-      })
-      .catch(() => {
-        if (!cancelled) setMapCategories([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [debouncedLat, debouncedLng, service]);
-
-  useEffect(() => {
-    const requestId = ++periodRequestIdRef.current;
-    if (!mapCategory) {
-      setMapPeriods([]);
-      return;
-    }
-
-    service
-      .getAvailablePeriods(mapCategory, detectedCountry ?? undefined)
-      .then((result) => {
-        if (requestId !== periodRequestIdRef.current) return;
-        setMapPeriods(result.periods);
-        const shouldReplace =
-          !mapPeriod ||
-          !result.periods.some((period) =>
-            constructionPeriodsEqual(period, mapPeriod),
-          );
-        if (shouldReplace && result.recommendedPeriod) {
-          setMapPeriod(result.recommendedPeriod);
-        }
-      })
-      .catch(() => {
-        if (requestId === periodRequestIdRef.current) setMapPeriods([]);
-      });
-  }, [detectedCountry, mapCategory, mapPeriod, service]);
-
-  useEffect(() => {
-    if (
-      mode !== "map" ||
-      !mapCategory ||
-      !mapPeriod ||
-      debouncedLat === null ||
-      debouncedLng === null
-    ) {
-      return;
-    }
-
-    if (
-      restoredMapInputsRef.current ===
-      buildMapInputsKey(debouncedLat, debouncedLng, mapCategory, mapPeriod)
-    ) {
-      return;
-    }
-
-    const requestId = ++matchRequestIdRef.current;
-    clearSelection(false);
-    setIsMatching(true);
-
-    service
-      .findMatchingArchetype(mapCategory, mapPeriod, {
-        lat: debouncedLat,
-        lng: debouncedLng,
-      })
-      .then(async (result) => {
-        if (requestId !== matchRequestIdRef.current) return;
-        if (!result) {
-          onSelectionChange(null);
-          setMatchError("No reference building matched these inputs.");
-          return;
-        }
-
-        const details = await service.getArchetypeDetails(result.archetype);
-        if (requestId !== matchRequestIdRef.current) return;
-
-        const key = getArchetypeKey(details);
-        const nextDraft = buildDraftFromDetails(details, undefined, undefined, {
-          flatUnit: flatUnitMode,
-        });
-        cacheDetails(details);
-        setSelectedDetails(details);
-        setSelectedKey(key);
-        setDraft(nextDraft);
-        setMatchResult(result);
-        publishSelection({
-          mode: "map",
-          details,
-          nextDraft,
-          coords: { lat: debouncedLat, lng: debouncedLng },
-          country:
-            getDisplayCountry(result.detectedCountry) ||
-            getDisplayCountry(details.country),
-          constructionPeriod: mapPeriod,
-          nextMatchResult: result,
-        });
-      })
-      .catch((error) => {
-        if (requestId !== matchRequestIdRef.current) return;
-        clearSelection(false);
-        onSelectionChange(null);
-        setMatchError(
-          getErrorMessage(error, "Failed to match a reference building."),
-        );
-      })
-      .finally(() => {
-        if (requestId === matchRequestIdRef.current) setIsMatching(false);
-      });
-  }, [
-    cacheDetails,
-    clearSelection,
-    debouncedLat,
-    debouncedLng,
-    flatUnitMode,
-    mapCategory,
-    mapPeriod,
-    mode,
-    onSelectionChange,
-    publishSelection,
-    service,
-  ]);
-
-  const handleBrowseSelect = useCallback(
+  const selectArchetype = useCallback(
     async (archetype: ArchetypeInfo) => {
       const key = getArchetypeKey(archetype);
-      if (key === selectedKey) {
-        clearSelection();
-        return;
-      }
-
-      setBrowseSelectingKey(key);
-      setMatchError(null);
-      setBrowseError(null);
+      const requestId = ++selectRequestIdRef.current;
+      setSelectingKey(key);
+      setSelectError(null);
       try {
         const details = await ensureDetails(archetype);
+        if (requestId !== selectRequestIdRef.current) return;
         const nextDraft = buildDraftFromDetails(details, undefined, undefined, {
           flatUnit: flatUnitMode,
         });
-        const period = getArchetypePeriod(details);
         setSelectedDetails(details);
         setSelectedKey(key);
         setDraft(nextDraft);
-        setMatchResult(null);
-        publishSelection({
-          mode: "browse",
-          details,
-          nextDraft,
-          coords: null,
-          country: getDisplayCountry(details.country),
-          constructionPeriod: period,
-        });
+        setSelectingKey(null);
+        publishSelection(details, nextDraft, coordsRef.current);
+        // Surface the flat defaults (apartment area + level) right away so the
+        // user sees and can correct what will be modeled.
+        if (isFlatUnitSelection(flatUnitMode, details)) openAdjustments();
+        else closeAdjustments();
       } catch (error) {
-        setBrowseError(
+        if (requestId !== selectRequestIdRef.current) return;
+        clearSelection();
+        setSelectError(
           getErrorMessage(error, "Failed to load reference building details."),
         );
-      } finally {
-        setBrowseSelectingKey(null);
       }
     },
     [
       clearSelection,
+      closeAdjustments,
       ensureDetails,
       flatUnitMode,
+      openAdjustments,
       publishSelection,
-      selectedKey,
     ],
   );
 
-  const handleMapLocationChange = useCallback(
-    (nextLat: number, nextLng: number) => {
-      restoredMapInputsRef.current = null;
-      setMapLat(Math.round(nextLat * 10000) / 10000);
-      setMapLng(Math.round(nextLng * 10000) / 10000);
-      clearSelection(false);
+  const handleChoiceChange = useCallback(
+    (patch: Partial<ArchetypeChoice>) => {
+      const nextChoice = applyArchetypeChoice(archetypes, choice, patch);
+      const { matches } = deriveArchetypeChoices(archetypes, nextChoice);
+      setChoice(nextChoice);
+      setSelectError(null);
+
+      if (matches.length !== 1) {
+        if (selectedKey || selectingKey) clearSelection();
+      } else if (getArchetypeKey(matches[0]) !== selectedKey) {
+        void selectArchetype(matches[0]);
+      } else if (selectingKey) {
+        // Back on the selected archetype: drop the one still loading.
+        selectRequestIdRef.current += 1;
+        setSelectingKey(null);
+      }
     },
-    [clearSelection],
+    [
+      archetypes,
+      choice,
+      clearSelection,
+      selectArchetype,
+      selectedKey,
+      selectingKey,
+    ],
   );
 
-  const handleMapCategoryChange = useCallback(
-    (value: string | null) => {
-      restoredMapInputsRef.current = null;
-      setMapCategory(value);
-      setMapPeriod(null);
-      clearSelection(false);
+  const moveLocation = useCallback(
+    (next: BuildingSelectorCoordinates | null) => {
+      updateCoords(next);
+      // Unsaved adjustments stay unsaved: publish what was last applied.
+      if (selectedDetails && appliedDraft) {
+        publishSelection(selectedDetails, appliedDraft, next);
+      }
     },
-    [clearSelection],
+    [appliedDraft, publishSelection, selectedDetails, updateCoords],
   );
 
-  const handleMapPeriodChange = useCallback(
-    (value: string | null) => {
-      restoredMapInputsRef.current = null;
-      setMapPeriod(value);
-      clearSelection(false);
-    },
-    [clearSelection],
+  const handleLocationChange = useCallback(
+    (lat: number, lng: number) =>
+      moveLocation({ lat: roundCoordinate(lat), lng: roundCoordinate(lng) }),
+    [moveLocation],
   );
+
+  const resetLocation = useCallback(() => moveLocation(null), [moveLocation]);
 
   const applyAdjustments = useCallback(() => {
     if (!selectedDetails || !draft) return;
@@ -590,40 +402,14 @@ export function BuildingSelector({
     );
     if (!validation.isValid) return;
 
-    const coords =
-      mode === "map" && mapLat !== null && mapLng !== null
-        ? { lat: mapLat, lng: mapLng }
-        : null;
-    const country =
-      mode === "map"
-        ? getDisplayCountry(matchResult?.detectedCountry) ||
-          getDisplayCountry(selectedDetails.country)
-        : getDisplayCountry(selectedDetails.country);
+    publishSelection(selectedDetails, draft, coordsRef.current);
+  }, [adjustmentScope, draft, flatUnitMode, publishSelection, selectedDetails]);
 
-    publishSelection({
-      mode,
-      details: selectedDetails,
-      nextDraft: draft,
-      coords,
-      country,
-      constructionPeriod:
-        mode === "map"
-          ? (mapPeriod ?? "")
-          : getArchetypePeriod(selectedDetails),
-      nextMatchResult: matchResult ?? undefined,
-    });
-  }, [
-    adjustmentScope,
-    draft,
-    flatUnitMode,
-    mapLat,
-    mapLng,
-    mapPeriod,
-    matchResult,
-    mode,
-    publishSelection,
-    selectedDetails,
-  ]);
+  const pin = coords ?? selectedDetails?.location ?? null;
+  const pinCountry = useMemo(
+    () => (pin ? getDisplayCountry(service.detectCountryFromCoords(pin)) : ""),
+    [pin, service],
+  );
 
   const flatUnit = selectedDetails
     ? isFlatUnitSelection(flatUnitMode, selectedDetails)
@@ -662,105 +448,54 @@ export function BuildingSelector({
     !flatUnit && selectedDetails && draft && typeof draft.floorArea === "number"
       ? checkAreaArchetypeMismatch(draft.floorArea, selectedDetails.floorArea)
       : { warning: false, message: "" };
-  const matchFallbackText = buildMatchFallbackText(
-    matchResult,
-    selectedDetails,
-    mapPeriod,
-  );
 
   return (
     <Card withBorder radius="md" p={compact ? "md" : "lg"}>
       <Stack gap="md">
         <Box>
-          <Text fw={700} size={compact ? "md" : "lg"}>
-            {copy.title}
-          </Text>
+          {copy.title && (
+            <Text fw={700} size={compact ? "md" : "lg"}>
+              {copy.title}
+            </Text>
+          )}
           <Text c="dimmed" size="sm">
             {copy.description}
           </Text>
         </Box>
 
-        <SegmentedControl
-          value={mode}
-          onChange={(value) => {
-            const nextMode = value as BuildingSelectorMode;
-            setMode(nextMode);
-            clearSelection();
-            if (nextMode === "map") {
-              setMapLat(null);
-              setMapLng(null);
-              setMapCategory(null);
-              setMapPeriod(null);
-              setMapCategories([]);
-              setMapPeriods([]);
-            } else {
-              setSearch("");
-              setBrowseCountry(null);
-              setBrowseCategory(null);
-              setBrowsePeriod(null);
-            }
-          }}
-          data={[
-            { value: "browse", label: copy.browseLabel },
-            { value: "map", label: copy.mapLabel },
-          ]}
-          fullWidth={compact}
-        />
-
-        {catalogError && (
+        {(catalogError ?? selectError) && (
           <Alert
             color="red"
             variant="light"
             icon={<IconAlertTriangle size={16} />}
           >
-            {catalogError}
+            {catalogError ?? selectError}
           </Alert>
         )}
 
-        {mode === "browse" ? (
-          <BrowseMode
+        <ArchetypeSection
+          copy={copy}
+          compact={compact}
+          isLoading={isCatalogLoading}
+          choice={choice}
+          options={options}
+          detailsByKey={detailsByKey}
+          detailErrorsByKey={detailErrorsByKey}
+          selectedKey={selectedKey}
+          selectingKey={selectingKey}
+          onChoiceChange={handleChoiceChange}
+          onSelect={(archetype) => void selectArchetype(archetype)}
+        />
+
+        {selectedDetails && pin && (
+          <LocationSection
             copy={copy}
-            archetypes={archetypes}
-            detailsByKey={detailsByKey}
-            detailErrorsByKey={detailErrorsByKey}
-            visibleItems={visibleBrowseItems}
-            totalCount={browseFiltered.length}
-            selectedKey={selectedKey}
-            selectingKey={browseSelectingKey}
-            isLoading={isCatalogLoading}
-            browseError={browseError}
-            search={search}
-            country={browseCountry}
-            category={browseCategory}
-            period={browsePeriod}
-            onSearchChange={setSearch}
-            onCountryChange={setBrowseCountry}
-            onCategoryChange={setBrowseCategory}
-            onPeriodChange={setBrowsePeriod}
-            onSelect={(archetype) => void handleBrowseSelect(archetype)}
-          />
-        ) : (
-          <MapMode
             compact={compact}
-            archetypes={archetypes}
-            isCatalogLoading={isCatalogLoading}
-            lat={mapLat}
-            lng={mapLng}
-            detectedCountry={detectedCountry}
-            category={mapCategory}
-            period={mapPeriod}
-            categories={mapCategories}
-            periods={mapPeriods}
-            selectedDetails={selectedDetails}
-            selectedKey={selectedKey}
-            matchResult={matchResult}
-            isMatching={isMatching}
-            matchError={matchError}
-            accentColor={copy.accentColor}
-            fallbackText={matchFallbackText}
-            onCategoryChange={handleMapCategoryChange}
-            onPeriodChange={handleMapPeriodChange}
-            onLocationChange={handleMapLocationChange}
+            pin={pin}
+            userPlaced={coords !== null}
+            pinCountry={pinCountry}
+            onLocationChange={handleLocationChange}
+            onReset={resetLocation}
           />
         )}
 
@@ -771,8 +506,6 @@ export function BuildingSelector({
             flatUnit={flatUnit}
             details={selectedDetails}
             draft={draft}
-            mode={mode}
-            mapPeriod={mapPeriod}
             activeModifications={activeModifications}
             hasUnsavedChanges={hasUnsavedChanges}
             validation={validationResult}

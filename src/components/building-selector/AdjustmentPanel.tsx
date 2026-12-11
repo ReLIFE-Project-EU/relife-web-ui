@@ -49,7 +49,6 @@ import type {
   ApartmentLocation,
   BuildingSelectorAdjustmentScope,
   BuildingSelectorDraft,
-  BuildingSelectorMode,
 } from "./types";
 
 /** Notes sit under their input so the inputs in a row stay aligned. */
@@ -77,8 +76,6 @@ interface AdjustmentPanelProps {
   flatUnit: boolean;
   details: ArchetypeDetails;
   draft: BuildingSelectorDraft;
-  mode: BuildingSelectorMode;
-  mapPeriod: string | null;
   activeModifications: BuildingModifications | undefined;
   hasUnsavedChanges: boolean;
   validation: ModificationValidation;
@@ -95,8 +92,6 @@ export function AdjustmentPanel({
   flatUnit,
   details,
   draft,
-  mode,
-  mapPeriod,
   activeModifications,
   hasUnsavedChanges,
   validation,
@@ -342,7 +337,7 @@ export function AdjustmentPanel({
             {details.category}
           </Text>
           <Text size="xs" c="dimmed">
-            {mode === "map" ? mapPeriod : getArchetypePeriod(details)}
+            {getArchetypePeriod(details)}
           </Text>
           <Text size="xs" c="dimmed">
             {formatFloorArea(

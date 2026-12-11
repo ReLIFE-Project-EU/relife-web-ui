@@ -31,8 +31,6 @@ const mockBuildingService = {
   getArchetypeDetails: vi.fn(),
   getArchetypes: vi.fn(),
   findMatchingArchetype: vi.fn(),
-  getAvailableCategories: vi.fn(),
-  getAvailablePeriods: vi.fn(),
   detectCountryFromCoords: vi.fn(),
 } as unknown as IBuildingService;
 

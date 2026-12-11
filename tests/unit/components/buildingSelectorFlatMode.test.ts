@@ -55,7 +55,6 @@ describe("building selector flat-unit mode", () => {
       expect(draft.floorArea).toBe(500);
       expect(draft.apartmentLocation).toBeNull();
       const selection = buildSelection({
-        mode: "browse",
         details,
         draft: {
           ...draft,
@@ -65,7 +64,6 @@ describe("building selector flat-unit mode", () => {
         },
         scope: "full",
         country: "Ireland",
-        constructionPeriod: "1980-1989",
         coords: details.location,
         flatUnit: true,
       });
@@ -101,12 +99,10 @@ describe("building selector flat-unit mode", () => {
     });
 
     const selection = buildSelection({
-      mode: "browse",
       details,
       draft,
       scope: "limited",
       country: "Ireland",
-      constructionPeriod: "1980-1989",
       coords: details.location,
       flatUnit: true,
     });
@@ -138,12 +134,10 @@ describe("building selector flat-unit mode", () => {
     ).toBeUndefined();
 
     const selection = buildSelection({
-      mode: "browse",
       details,
       draft,
       scope: "limited",
       country: "Ireland",
-      constructionPeriod: "1980-1989",
       coords: details.location,
       flatUnit: true,
     });

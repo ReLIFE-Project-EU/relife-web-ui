@@ -156,7 +156,7 @@ export function useArchetypeCatalog(service: BuildingSelectorService) {
             try {
               await loadDetails(archetype);
             } catch {
-              // Row-level errors are stored by loadDetails and rendered by BrowseMode.
+              // Row-level errors are stored by loadDetails and rendered by ArchetypeSection.
             }
           }
         }),

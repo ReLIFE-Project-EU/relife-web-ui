@@ -1,8 +1,8 @@
 /**
  * HRA (Home Renovation Assistant) browser journey.
  *
- * Follows the wizard the way a homeowner would: pick a reference building
- * from the catalog, review the energy estimate, select renovation measures
+ * Follows the wizard the way a homeowner would: choose a typical home,
+ * review the energy estimate, select renovation measures
  * and a package, and read the results. Requires the backend Docker stack
  * (`task up-local`). See tests/e2e/README.md.
  */
@@ -10,7 +10,7 @@
 import { expect, test } from "@playwright/test";
 import { relifeConcepts } from "../../src/constants/relifeConcepts";
 import { captureRunArtifacts, expectCleanAuditRun } from "./helpers/artifacts";
-import { chooseCatalogArchetype } from "./helpers/buildingSelector";
+import { chooseArchetype } from "./helpers/buildingSelector";
 
 // Italy is the ARV model's anchor EPC scale in the financial service (its
 // class labels map 1:1), so the full pipeline including /financial/arv works.
@@ -18,7 +18,11 @@ import { chooseCatalogArchetype } from "./helpers/buildingSelector";
 // upstream for ARV: arv.py borrows Italy's Latin-lettered consumption
 // thresholds but maps Greece with Greek-lettered keys, so every Greek ARV
 // request 400s and would trip the zero-error audit gate.
-const BUILDING = { country: "Italy", category: "Single Family House" };
+const BUILDING = {
+  country: "Italy",
+  buildingType: "Single-Family House",
+  period: "pre-1945",
+};
 
 test("homeowner completes the HRA journey with plausible results", async ({
   page,
@@ -26,12 +30,7 @@ test("homeowner completes the HRA journey with plausible results", async ({
   await page.goto("/home-assistant/tool");
 
   // ── Step 1: Building Information ──────────────────────────────────────
-  // The HRA selector starts in map mode; the catalog path is deterministic.
-  await page.getByText("From catalog", { exact: true }).click();
-  await chooseCatalogArchetype(page, page, {
-    ...BUILDING,
-    chooseLabel: "Choose this",
-  });
+  await chooseArchetype(page, page, BUILDING);
 
   const estimateButton = page.getByRole("button", {
     name: "Show my energy profile",

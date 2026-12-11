@@ -50,18 +50,12 @@ export function BuildingInfoStep() {
 
   const selectorInitialValue = useMemo<BuildingSelectorInitialValue>(
     () => ({
-      // A catalogue pick has no pin; reopen it where it was chosen.
-      mode:
-        !hasCoordinates && state.building.selectedArchetype ? "browse" : "map",
       coords: hasCoordinates
         ? {
             lat: state.building.lat ?? undefined,
             lng: state.building.lng ?? undefined,
           }
         : null,
-      country: state.building.country || detectedCountry,
-      category: state.building.buildingType || null,
-      constructionPeriod: state.building.constructionPeriod || null,
       archetype:
         state.building.selectedArchetype ??
         state.building.tentativeArchetype ??
@@ -72,12 +66,8 @@ export function BuildingInfoStep() {
       modifications: state.building.modifications,
     }),
     [
-      detectedCountry,
       hasCoordinates,
       state.building.apartmentLocation,
-      state.building.buildingType,
-      state.building.constructionPeriod,
-      state.building.country,
       state.building.floorArea,
       state.building.lat,
       state.building.lng,
@@ -152,7 +142,6 @@ export function BuildingInfoStep() {
       label: "Country",
       value: state.building.country || detectedCountry || undefined,
       complete: Boolean(state.building.country || detectedCountry),
-      placeholder: "Choose reference or map location",
     },
     {
       id: "type",
@@ -171,13 +160,12 @@ export function BuildingInfoStep() {
       label: "Archetype",
       value: state.building.selectedArchetype?.name,
       complete: archetypeDone,
-      placeholder: "Choose a reference",
     },
   ];
 
   const summaryNote = archetypeDone ? null : (
     <Text size="xs" c="dimmed">
-      Choose a reference building or use the map matcher before continuing.
+      Choose your country, type of home and construction period to continue.
     </Text>
   );
 
@@ -210,7 +198,7 @@ export function BuildingInfoStep() {
                 color={archetypeDone ? "relife" : "gray"}
                 tt="uppercase"
               >
-                {archetypeDone ? "Matched" : "In progress"}
+                {archetypeDone ? "Selected" : "In progress"}
               </Badge>
             }
             items={summaryItems}

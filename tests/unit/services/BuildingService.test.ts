@@ -213,22 +213,6 @@ describe("BuildingService", () => {
     expect(mockGetArchetypeDetails).not.toHaveBeenCalled();
   });
 
-  test("orders categories by their archetype coordinates and puts unknown distances last", async () => {
-    mockListArchetypes.mockResolvedValue([
-      { ...viennaArchetype, category: "Apartment buildings" },
-      { ...salzburgArchetype, category: "Multi family House", latitude: null },
-      salzburgArchetype,
-    ]);
-    expect(
-      await service.getAvailableCategories({ lat: 47.8095, lng: 13.055 }),
-    ).toEqual([
-      "Single Family House",
-      "Apartment buildings",
-      "Multi family House",
-    ]);
-    expect(mockGetArchetypeDetails).not.toHaveBeenCalled();
-  });
-
   test("getArchetypeDetails extracts floor area", async () => {
     mockGetArchetypeDetails.mockResolvedValue(stubBuiResponse);
 
@@ -361,75 +345,6 @@ describe("BuildingService", () => {
     expect(result).not.toBeNull();
     expect(result!.matchQuality).toBe("excellent");
     expect(result!.periodRelaxed).toBe(false);
-  });
-
-  test("getAvailablePeriods falls back to all-country periods when the requested country has no archetypes", async () => {
-    mockListArchetypes.mockResolvedValue(archetypeList);
-
-    // "Portugal" has no archetypes in the stub list — should fall back to all
-    // SFH periods across all countries (1961-1980 and 1981-2000)
-    const result = await service.getAvailablePeriods("SFH", "Portugal");
-
-    expect(result.periods).toContain("1961-1980");
-    expect(result.periods).toContain("1981-2000");
-    expect(result.periods.length).toBeGreaterThan(0);
-    expect(result.scope).toBe("fallback");
-    expect(result.reason).toBe("no-local-archetypes");
-    expect(result.recommendedPeriod).toBeTruthy();
-  });
-
-  test("getAvailablePeriods returns only local periods when country has archetypes", async () => {
-    mockListArchetypes.mockResolvedValue(archetypeList);
-
-    // Greece has both 1961-1980 and 1981-2000 SFH archetypes
-    const result = await service.getAvailablePeriods("SFH", "Greece");
-
-    expect(result.periods).toContain("1961-1980");
-    expect(result.periods).toContain("1981-2000");
-    expect(result.scope).toBe("local");
-
-    // Italy only has 1961-1980 SFH
-    const italyResult = await service.getAvailablePeriods("SFH", "Italy");
-    expect(italyResult.periods).toEqual(["1961-1980"]);
-    expect(italyResult.periods).not.toContain("1981-2000");
-    expect(italyResult.recommendedPeriod).toBe("1961-1980");
-  });
-
-  test("getAvailablePeriods sorts local periods chronologically", async () => {
-    mockListArchetypes.mockResolvedValue([
-      { category: "SFH", country: "Austria", name: "AT_SFH_1971_1990" },
-      { category: "SFH", country: "Austria", name: "SFH_0_1945" },
-      { category: "SFH", country: "Austria", name: "AT_SFH_1946_1969" },
-    ]);
-
-    const result = await service.getAvailablePeriods("SFH", "Austria");
-
-    expect(result.periods).toEqual(["pre-1945", "1946-1969", "1971-1990"]);
-    expect(result.scope).toBe("local");
-  });
-
-  test("getAvailablePeriods sorts fallback periods chronologically", async () => {
-    mockListArchetypes.mockResolvedValue([
-      { category: "SFH", country: "Austria", name: "AT_SFH_1971_1990" },
-      { category: "SFH", country: "Austria", name: "SFH_0_1945" },
-      { category: "SFH", country: "Belgium", name: "BE_SFH_1946_1969" },
-    ]);
-
-    const result = await service.getAvailablePeriods("SFH", "Portugal");
-
-    expect(result.periods).toEqual(["pre-1945", "1946-1969", "1971-1990"]);
-    expect(result.scope).toBe("fallback");
-  });
-
-  test("getAvailablePeriods normalizes country aliases", async () => {
-    mockListArchetypes.mockResolvedValue(archetypeList);
-
-    const result = await service.getAvailablePeriods("SFH", "Czech Republic");
-
-    expect(result.periods).toEqual(["1961-1980"]);
-    expect(result.detectedCountry).toBe("Czechia");
-    expect(result.reason).toBe("normalized-country-alias");
-    expect(result.scope).toBe("local");
   });
 
   test("findMatchingArchetype gives partial period score for adjacent (non-exact) period", async () => {

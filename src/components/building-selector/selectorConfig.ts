@@ -25,18 +25,14 @@ export interface AdjustmentField {
 }
 
 export interface SelectorCopy {
-  title: string;
+  /** Omitted where the host already titles the selector. */
+  title?: string;
   description: string;
-  browseLabel: string;
-  mapLabel: string;
-  searchPlaceholder: string;
   accentColor: string;
   selectedLabel: string;
   chooseLabel: string;
-  selectedReferenceLabel: string;
-  selectionEmptyLabel: string;
-  selectionEmptyHint: string;
-  clearSelectionLabel: string;
+  archetypeTitle: string;
+  locationTitle: string;
   adjustmentTitle: string;
 }
 
@@ -149,36 +145,22 @@ export const FULL_FIELD_GROUPS: {
 export const SELECTOR_COPY: Record<BuildingSelectorHost, SelectorCopy> = {
   hra: {
     title: "Find the home most like yours",
-    description:
-      "Browse typical homes, or place your home on the map and let us match one.",
-    browseLabel: "From catalog",
-    mapLabel: "From map",
-    searchPlaceholder: "Search typical homes...",
+    description: "Choose your country, the type of home and when it was built.",
     accentColor: "orange",
     selectedLabel: "Selected",
     chooseLabel: "Choose this",
-    selectedReferenceLabel: "Selected reference",
-    selectionEmptyLabel: "No reference home selected yet",
-    selectionEmptyHint: "Pick a typical home from the list below to continue.",
-    clearSelectionLabel: "Clear",
-    adjustmentTitle: "Adjust to my home",
+    archetypeTitle: "1. Typical home",
+    locationTitle: "2. Location",
+    adjustmentTitle: "3. Adjust to my home",
   },
   pra: {
-    title: "Find or place a building",
-    description:
-      "Select a reference building from the catalog or use the map to match a portfolio building.",
-    browseLabel: "From catalog",
-    mapLabel: "From map",
-    searchPlaceholder: "Search reference buildings...",
+    description: "Choose the country, building type and construction period.",
     accentColor: "teal",
     selectedLabel: "Selected",
     chooseLabel: "Select",
-    selectedReferenceLabel: "Selected reference",
-    selectionEmptyLabel: "No reference building selected yet",
-    selectionEmptyHint:
-      "Pick a reference building from the list below to continue.",
-    clearSelectionLabel: "Clear",
-    adjustmentTitle: "Customize simulation parameters",
+    archetypeTitle: "1. Reference building",
+    locationTitle: "2. Location",
+    adjustmentTitle: "3. Customize simulation parameters",
   },
 };
 
@@ -199,13 +181,20 @@ export function formatPerFloorArea(
   return `${formatFloorArea(floorAreaPerFloor(totalFloorArea, floors))} per floor`;
 }
 
+/** Pin coordinates are kept and shown to about 10 m. */
+export const COORDINATE_DECIMALS = 4;
+
 export function formatCoords(lat: number, lng: number): string {
-  return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+  return `${lat.toFixed(COORDINATE_DECIMALS)}, ${lng.toFixed(COORDINATE_DECIMALS)}`;
 }
 
 export function getBuildingIcon(category: string) {
   const code = findCategoryDef(category)?.code;
-  if (code === "MFH" || code === "AB") return IconBuildingCommunity;
-  if (category.toLowerCase().includes("family")) return IconHome;
+  if (code === "SFH") return IconHome;
+  if (code === "MFH") return IconBuildingCommunity;
   return IconBuilding;
+}
+
+export function getCategoryLabel(category: string): string {
+  return findCategoryDef(category)?.displayLabel ?? category;
 }

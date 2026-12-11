@@ -3,7 +3,6 @@ import type {
   BuildingModifications,
 } from "../../types/archetype";
 import type { ArchetypeInfo } from "../../types/forecasting";
-import type { ArchetypeMatchResult } from "../../services/types";
 import {
   DEFAULT_FLAT_FLOOR_AREA,
   isApartmentLikeCategory,
@@ -22,8 +21,6 @@ import {
 import type {
   ApartmentLocation,
   BuildingSelectorDraft,
-  BuildingSelectorMatchStatus,
-  BuildingSelectorMode,
   BuildingSelectorSelection,
 } from "./types";
 
@@ -44,14 +41,6 @@ export function getDisplayCountry(country: string | null | undefined): string {
   return (
     normalizeCountryName(country) ?? getCountryDisplayName(country) ?? country
   );
-}
-
-export function getMatchStatus(
-  matchResult: ArchetypeMatchResult,
-): BuildingSelectorMatchStatus {
-  return matchResult.matchQuality === "excellent" && !matchResult.periodRelaxed
-    ? "exact"
-    : "fallback";
 }
 
 export function mapApartmentLocationToFloorNumber(
@@ -187,14 +176,11 @@ export function buildModifications(
 }
 
 export function buildSelection(params: {
-  mode: BuildingSelectorMode;
   details: ArchetypeDetails;
   draft: BuildingSelectorDraft;
   scope: "limited" | "full";
   country: string;
-  constructionPeriod: string;
   coords: { lat: number; lng: number } | null;
-  matchResult?: ArchetypeMatchResult;
   flatUnit?: boolean;
 }): BuildingSelectorSelection {
   const modifications = buildModifications(
@@ -225,11 +211,10 @@ export function buildSelection(params: {
     : undefined;
 
   return {
-    mode: params.mode,
     coords: params.coords,
     country: getDisplayCountry(params.country),
     category: params.details.category,
-    constructionPeriod: params.constructionPeriod,
+    constructionPeriod: getArchetypePeriod(params.details),
     archetype: {
       category: params.details.category,
       country: params.details.country,
@@ -242,13 +227,6 @@ export function buildSelection(params: {
     apartmentLocation,
     floorNumber,
     modifications,
-    matchMeta: params.matchResult
-      ? {
-          status: getMatchStatus(params.matchResult),
-          detectedCountry: params.matchResult.detectedCountry,
-          matchResult: params.matchResult,
-        }
-      : undefined,
   };
 }
 

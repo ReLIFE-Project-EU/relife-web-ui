@@ -3,25 +3,15 @@ import type {
   BuildingModifications,
 } from "../../types/archetype";
 import type { ArchetypeInfo } from "../../types/forecasting";
-import type {
-  ArchetypeMatchResult,
-  IBuildingService,
-} from "../../services/types";
+import type { IBuildingService } from "../../services/types";
 
-export type BuildingSelectorMode = "browse" | "map";
 export type BuildingSelectorHost = "hra" | "pra";
 export type BuildingSelectorAdjustmentScope = "limited" | "full";
-export type BuildingSelectorMatchStatus = "exact" | "fallback";
 export type ApartmentLocation = "bottom" | "middle" | "top";
 
 export type BuildingSelectorService = Pick<
   IBuildingService,
-  | "detectCountryFromCoords"
-  | "findMatchingArchetype"
-  | "getArchetypeDetails"
-  | "getArchetypes"
-  | "getAvailableCategories"
-  | "getAvailablePeriods"
+  "detectCountryFromCoords" | "getArchetypeDetails" | "getArchetypes"
 >;
 
 export interface BuildingSelectorCoordinates {
@@ -29,15 +19,8 @@ export interface BuildingSelectorCoordinates {
   lng: number;
 }
 
-export interface BuildingSelectorMatchMeta {
-  status: BuildingSelectorMatchStatus;
-  detectedCountry: string | null;
-  matchResult: ArchetypeMatchResult;
-}
-
 export interface BuildingSelectorSelection {
-  mode: BuildingSelectorMode;
-  /** User's map pin; null when the building was picked from the catalogue. */
+  /** User's map pin; null while the building stays at the catalogue location. */
   coords: BuildingSelectorCoordinates | null;
   country: string;
   category: string;
@@ -50,15 +33,10 @@ export interface BuildingSelectorSelection {
   apartmentLocation?: ApartmentLocation;
   floorNumber?: number;
   modifications?: BuildingModifications;
-  matchMeta?: BuildingSelectorMatchMeta;
 }
 
 export interface BuildingSelectorInitialValue {
-  mode?: BuildingSelectorMode;
   coords?: Partial<BuildingSelectorCoordinates> | null;
-  country?: string | null;
-  category?: string | null;
-  constructionPeriod?: string | null;
   archetype?: ArchetypeInfo | null;
   floorArea?: number | null;
   numberOfFloors?: number | null;

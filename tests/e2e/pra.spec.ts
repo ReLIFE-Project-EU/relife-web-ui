@@ -13,10 +13,14 @@
 
 import { expect, test } from "@playwright/test";
 import { captureRunArtifacts, expectCleanAuditRun } from "./helpers/artifacts";
-import { chooseCatalogArchetype } from "./helpers/buildingSelector";
+import { chooseArchetype } from "./helpers/buildingSelector";
 
 // Italy: ARV-safe fixture country (see the note in hra.spec.ts).
-const BUILDING = { country: "Italy", category: "Single Family House" };
+const BUILDING = {
+  country: "Italy",
+  buildingType: "Single-Family House",
+  period: "pre-1945",
+};
 const BUILDING_NAMES = ["E2E Building A", "E2E Building B"];
 
 test("portfolio manager completes the PRA journey with plausible results", async ({
@@ -36,10 +40,7 @@ test("portfolio manager completes the PRA journey with plausible results", async
 
     const drawer = page.getByRole("dialog");
     await drawer.getByLabel("Building name").fill(name);
-    await chooseCatalogArchetype(page, drawer, {
-      ...BUILDING,
-      chooseLabel: "Select",
-    });
+    await chooseArchetype(page, drawer, BUILDING);
     await drawer
       .getByRole("button", { name: "Add building", exact: true })
       .click();
