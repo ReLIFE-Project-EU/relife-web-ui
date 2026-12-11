@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   countryNamesEqual,
   getCountryFlag,
-  getCountryReferenceLocation,
   normalizeCountryName,
 } from "../../../src/utils/countries";
 
@@ -16,11 +15,5 @@ describe("countries", () => {
     expect(getCountryFlag("CZ")).toBe("🇨🇿");
     expect(getCountryFlag("Czech Republic")).toBe("🇨🇿");
     expect(getCountryFlag("Unknownland")).toBeUndefined();
-  });
-
-  test("returns the same reference location for canonical and alias names", () => {
-    expect(getCountryReferenceLocation("Czech Republic")).toEqual(
-      getCountryReferenceLocation("Czechia"),
-    );
   });
 });

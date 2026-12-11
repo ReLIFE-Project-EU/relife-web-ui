@@ -1,13 +1,7 @@
-export interface CountryReferenceLocation {
-  lat: number;
-  lng: number;
-}
-
 interface CountryDefinition {
   code: string;
   displayName: string;
   aliases: string[];
-  referenceLocation: CountryReferenceLocation;
 }
 
 const COUNTRY_DEFINITIONS: CountryDefinition[] = [
@@ -15,163 +9,136 @@ const COUNTRY_DEFINITIONS: CountryDefinition[] = [
     code: "AT",
     displayName: "Austria",
     aliases: [],
-    referenceLocation: { lat: 48.21, lng: 16.37 },
   },
   {
     code: "BE",
     displayName: "Belgium",
     aliases: [],
-    referenceLocation: { lat: 50.85, lng: 4.35 },
   },
   {
     code: "BG",
     displayName: "Bulgaria",
     aliases: [],
-    referenceLocation: { lat: 42.7, lng: 23.32 },
   },
   {
     code: "CY",
     displayName: "Cyprus",
     aliases: [],
-    referenceLocation: { lat: 35.17, lng: 33.36 },
   },
   {
     code: "CZ",
     displayName: "Czechia",
     aliases: ["Czech Republic"],
-    referenceLocation: { lat: 50.08, lng: 14.44 },
   },
   {
     code: "DE",
     displayName: "Germany",
     aliases: [],
-    referenceLocation: { lat: 52.52, lng: 13.41 },
   },
   {
     code: "DK",
     displayName: "Denmark",
     aliases: [],
-    referenceLocation: { lat: 55.68, lng: 12.57 },
   },
   {
     code: "EE",
     displayName: "Estonia",
     aliases: [],
-    referenceLocation: { lat: 59.44, lng: 24.75 },
   },
   {
     code: "ES",
     displayName: "Spain",
     aliases: [],
-    referenceLocation: { lat: 40.42, lng: -3.7 },
   },
   {
     code: "FI",
     displayName: "Finland",
     aliases: [],
-    referenceLocation: { lat: 60.17, lng: 24.94 },
   },
   {
     code: "FR",
     displayName: "France",
     aliases: [],
-    referenceLocation: { lat: 48.86, lng: 2.35 },
   },
   {
     code: "GR",
     displayName: "Greece",
     aliases: [],
-    referenceLocation: { lat: 37.98, lng: 23.73 },
   },
   {
     code: "HR",
     displayName: "Croatia",
     aliases: [],
-    referenceLocation: { lat: 45.81, lng: 15.98 },
   },
   {
     code: "HU",
     displayName: "Hungary",
     aliases: [],
-    referenceLocation: { lat: 47.5, lng: 19.04 },
   },
   {
     code: "IE",
     displayName: "Ireland",
     aliases: [],
-    referenceLocation: { lat: 53.33, lng: -6.26 },
   },
   {
     code: "IT",
     displayName: "Italy",
     aliases: [],
-    referenceLocation: { lat: 41.9, lng: 12.5 },
   },
   {
     code: "LT",
     displayName: "Lithuania",
     aliases: [],
-    referenceLocation: { lat: 54.69, lng: 25.28 },
   },
   {
     code: "LU",
     displayName: "Luxembourg",
     aliases: [],
-    referenceLocation: { lat: 49.61, lng: 6.13 },
   },
   {
     code: "LV",
     displayName: "Latvia",
     aliases: [],
-    referenceLocation: { lat: 56.95, lng: 24.11 },
   },
   {
     code: "MT",
     displayName: "Malta",
     aliases: [],
-    referenceLocation: { lat: 35.9, lng: 14.51 },
   },
   {
     code: "NL",
     displayName: "Netherlands",
     aliases: [],
-    referenceLocation: { lat: 52.37, lng: 4.89 },
   },
   {
     code: "PL",
     displayName: "Poland",
     aliases: [],
-    referenceLocation: { lat: 52.23, lng: 21.01 },
   },
   {
     code: "PT",
     displayName: "Portugal",
     aliases: [],
-    referenceLocation: { lat: 38.72, lng: -9.14 },
   },
   {
     code: "RO",
     displayName: "Romania",
     aliases: [],
-    referenceLocation: { lat: 44.43, lng: 26.1 },
   },
   {
     code: "SE",
     displayName: "Sweden",
     aliases: [],
-    referenceLocation: { lat: 59.33, lng: 18.07 },
   },
   {
     code: "SI",
     displayName: "Slovenia",
     aliases: [],
-    referenceLocation: { lat: 46.06, lng: 14.51 },
   },
   {
     code: "SK",
     displayName: "Slovakia",
     aliases: [],
-    referenceLocation: { lat: 48.15, lng: 17.11 },
   },
 ];
 
@@ -243,14 +210,6 @@ export function countryNamesEqual(
   }
 
   return left.trim().toLowerCase() === right.trim().toLowerCase();
-}
-
-export function getCountryReferenceLocation(
-  countryNameOrCode?: string | null,
-): CountryReferenceLocation | undefined {
-  const code = getCountryCode(countryNameOrCode);
-  if (!code) return undefined;
-  return COUNTRY_BY_CODE.get(code)?.referenceLocation;
 }
 
 export function getCountryFlag(
