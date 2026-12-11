@@ -12,6 +12,7 @@ import type {
 } from "../../../services/types";
 import { normalizeSystemSelection } from "../../../services/measureNormalization";
 import { lookupPackageCosts } from "../../../services/packageCostLookup";
+import { measuresAlreadyMet } from "../../../services/renovationEcmParams";
 import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import { appraisedFigures } from "../../../services/savingsState";
 import { isApartmentLikeCategory } from "../../../constants/buildingFormOptions";
@@ -238,8 +239,16 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
     const renovatedMeasures = selectedMeasures.filter((measureId) =>
       this.renovation.isAnalysisEligibleMeasure(measureId),
     );
-    const normalizedRenovatedMeasures =
-      normalizeSystemSelection(renovatedMeasures);
+    // A part already at its measure's target is left as it is.
+    const alreadyMetIds = measuresAlreadyMet(estimation.simulated.bui);
+    const skippedMeasureIds = renovatedMeasures.filter((measureId) =>
+      alreadyMetIds.includes(measureId),
+    );
+    const normalizedRenovatedMeasures = normalizeSystemSelection(
+      renovatedMeasures.filter(
+        (measureId) => !alreadyMetIds.includes(measureId),
+      ),
+    );
 
     if (selectedMeasures.length === 0) {
       throw new Error(
@@ -253,16 +262,28 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       );
     }
 
-    const packages: RenovationPackage[] =
-      normalizedRenovatedMeasures.length > 0
-        ? [
-            {
-              id: "renovated",
-              label: "After Renovation",
-              measureIds: normalizedRenovatedMeasures,
-            },
-          ]
-        : [];
+    if (normalizedRenovatedMeasures.length === 0) {
+      throw new Error(
+        "This building already meets the level of every selected measure.",
+      );
+    }
+
+    if (skippedMeasureIds.length > 0) {
+      auditLog.info(
+        "portfolio",
+        "portfolio.building.measures.skipped",
+        { buildingId: building.id, skippedMeasureIds },
+        auditCtx,
+      );
+    }
+
+    const packages: RenovationPackage[] = [
+      {
+        id: "renovated",
+        label: "After Renovation",
+        measureIds: normalizedRenovatedMeasures,
+      },
+    ];
     const scenarios = await this.renovation.evaluateScenarios(
       buildingInfo,
       estimation,
@@ -346,6 +367,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       scenarios,
       financialResults: renovatedResults,
       costSource,
+      skippedMeasureIds,
     };
   }
 

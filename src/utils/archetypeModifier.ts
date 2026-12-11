@@ -359,7 +359,9 @@ export interface EnvelopeElementGeometry {
  * Classify a surface by type and tilt, as Forecasting's `classify_surface`
  * does: a flat surface that sees no sky is the ground floor.
  */
-function classifyEnvelopeSurface(surface: BuildingSurface): EnvelopeElement {
+export function classifyEnvelopeSurface(
+  surface: BuildingSurface,
+): EnvelopeElement {
   if (surface.type === "transparent") return "window";
   if (surface.orientation.tilt !== 0) return "wall";
   return surface.sky_view_factor === 0 ? "floor" : "roof";

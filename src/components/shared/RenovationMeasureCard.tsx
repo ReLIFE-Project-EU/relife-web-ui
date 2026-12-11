@@ -18,6 +18,8 @@ interface RenovationMeasureCardProps {
   isSelected: boolean;
   onToggle: (measureId: RenovationMeasureId) => void;
   disabled?: boolean;
+  /** Why the measure cannot be chosen for this building. */
+  statusLabel?: string;
   tooltipLabel?: string;
   tooltipWidth?: number;
 }
@@ -53,6 +55,7 @@ export function RenovationMeasureCard({
   isSelected,
   onToggle,
   disabled,
+  statusLabel,
   tooltipLabel = measure.description,
   tooltipWidth = 260,
 }: RenovationMeasureCardProps) {
@@ -142,6 +145,11 @@ export function RenovationMeasureCard({
             />
           </Group>
 
+          {statusLabel && (
+            <Badge color="gray" size="sm" variant="light" fullWidth>
+              {statusLabel}
+            </Badge>
+          )}
           {!measure.isSupported && (
             <Badge color="yellow" size="sm" variant="light" fullWidth>
               Coming soon

@@ -1,5 +1,8 @@
 import { Box, SimpleGrid, Stack, Title, Tooltip } from "@mantine/core";
-import { HEATING_SYSTEM_CONFLICT_MESSAGE } from "../../constants/relifeConcepts";
+import {
+  HEATING_SYSTEM_CONFLICT_MESSAGE,
+  MEASURE_ALREADY_MET_LABEL,
+} from "../../constants/relifeConcepts";
 import { getMeasureSelectionState } from "../../services/measureNormalization";
 import type {
   MeasureCategoryInfo,
@@ -13,6 +16,8 @@ interface RenovationMeasureGridProps {
   measures: readonly RenovationMeasure[];
   selectedIds: readonly RenovationMeasureId[];
   eligibleIds: readonly RenovationMeasureId[];
+  /** Measures the building already meets; shown disabled. */
+  alreadyMetIds?: readonly RenovationMeasureId[];
   onToggle: (measureId: RenovationMeasureId) => void;
   professional?: boolean;
 }
@@ -22,6 +27,7 @@ export function RenovationMeasureGrid({
   measures,
   selectedIds,
   eligibleIds,
+  alreadyMetIds = [],
   onToggle,
   professional = false,
 }: RenovationMeasureGridProps) {
@@ -41,6 +47,7 @@ export function RenovationMeasureGrid({
                   selectedIds,
                   eligibleIds,
                 );
+                const alreadyMet = alreadyMetIds.includes(measure.id);
                 return (
                   <Tooltip
                     key={measure.id}
@@ -56,7 +63,10 @@ export function RenovationMeasureGrid({
                             : measure
                         }
                         isSelected={selection.isSelected}
-                        disabled={selection.disabled}
+                        disabled={selection.disabled || alreadyMet}
+                        statusLabel={
+                          alreadyMet ? MEASURE_ALREADY_MET_LABEL : undefined
+                        }
                         onToggle={onToggle}
                         tooltipLabel={
                           professional

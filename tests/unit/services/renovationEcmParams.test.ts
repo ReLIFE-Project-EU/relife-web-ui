@@ -1,9 +1,15 @@
 import { describe, expect, test } from "vitest";
 
-import { buildECMParams } from "../../../src/services/renovationEcmParams";
+import {
+  buildECMParams,
+  measuresAlreadyMet,
+} from "../../../src/services/renovationEcmParams";
 import { PV_DEFAULTS, pvKwpFromRoofArea } from "../../../src/services/pvConfig";
 import type { SimulatedBuilding } from "../../../src/services/simulatedBuilding";
-import type { BuildingPayload } from "../../../src/types/archetype";
+import type {
+  BuildingPayload,
+  BuildingSurface,
+} from "../../../src/types/archetype";
 
 const ROOF_AREA = 100;
 
@@ -174,5 +180,37 @@ describe("buildECMParams", () => {
       }),
     );
     expect(params).not.toHaveProperty("bui");
+  });
+});
+
+describe("measuresAlreadyMet", () => {
+  function surface(
+    type: BuildingSurface["type"],
+    tilt: number,
+    skyViewFactor: number,
+    uValue: number,
+  ): BuildingSurface {
+    return {
+      name: `${type}-${tilt}-${skyViewFactor}`,
+      type,
+      area: 10,
+      u_value: uValue,
+      sky_view_factor: skyViewFactor,
+      orientation: { azimuth: 0, tilt },
+    };
+  }
+
+  // Guards against a measure replacing a part with a worse one than it has.
+  test("lists the envelope measures whose part is at or below the target", () => {
+    const bui = {
+      building_surface: [
+        surface("opaque", 90, 0.5, 0.6),
+        surface("opaque", 0, 1, 0.2),
+        surface("opaque", 0, 0, 0.26),
+        surface("transparent", 90, 0.5, 1.0),
+      ],
+    } as unknown as BuildingPayload;
+
+    expect(measuresAlreadyMet(bui)).toEqual(["roof-insulation", "windows"]);
   });
 });

@@ -3,12 +3,13 @@
  * Screen 2: Shows energy estimation results and allows renovation/funding selection.
  */
 
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { Alert, Box, Divider, Flex, Stack, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { EnergyTariffPanel } from "../../../../components/shared/EnergyTariffPanel";
 import { GlobalLoadingContext } from "../../../../contexts/global-loading";
 import { logEnergyTariff } from "../../../../services/energyTariffService";
+import { measuresAlreadyMet } from "../../../../services/renovationEcmParams";
 import { auditLog } from "../../../../utils/auditLogger";
 import { errorMessage } from "../../../../utils/errorMessage";
 import { LineageLink } from "../../../lineage";
@@ -29,7 +30,14 @@ export function EnergyRenovationStep() {
   const { financial, renovation } = useHomeAssistantServices();
   const { withLoading } = useContext(GlobalLoadingContext);
 
-  const selectedMeasures = state.renovation.selectedMeasures;
+  // A measure the home already meets stays out of the packages.
+  const simulatedBui = state.estimation?.simulated.bui;
+  const selectedMeasures = useMemo(() => {
+    const alreadyMetIds = simulatedBui ? measuresAlreadyMet(simulatedBui) : [];
+    return state.renovation.selectedMeasures.filter(
+      (measureId) => !alreadyMetIds.includes(measureId),
+    );
+  }, [simulatedBui, state.renovation.selectedMeasures]);
   const suggestedPackages = state.suggestedPackages;
   const selectedPackageIds = state.selectedPackageIds;
   const packageFinancialInputs = state.packageFinancialInputs;

@@ -3,7 +3,12 @@ import type {
   ECMArchetypeParams,
   ECMCustomBuildingParams,
 } from "../types/forecasting";
+import type { BuildingPayload } from "../types/archetype";
 import type { RenovationMeasureId } from "../types/renovation";
+import {
+  classifyEnvelopeSurface,
+  type EnvelopeElement,
+} from "../utils/archetypeModifier.ts";
 import { PV_DEFAULTS } from "./pvConfig.ts";
 import { simulatedPvKwp, type SimulatedBuilding } from "./simulatedBuilding.ts";
 
@@ -26,6 +31,38 @@ export const MEASURE_TO_ELEMENT: Partial<Record<RenovationMeasureId, string>> =
     "floor-insulation": "slab",
     windows: "window",
   };
+
+/** Envelope part each insulation or window measure is applied to. */
+export const ENVELOPE_ELEMENT_BY_MEASURE: Partial<
+  Record<RenovationMeasureId, EnvelopeElement>
+> = {
+  "wall-insulation": "wall",
+  "roof-insulation": "roof",
+  "floor-insulation": "floor",
+  windows: "window",
+};
+
+/** Envelope measures whose part already has a U-value at or below the target. */
+export function measuresAlreadyMet(
+  bui: BuildingPayload,
+): RenovationMeasureId[] {
+  return (
+    Object.keys(ENVELOPE_ELEMENT_BY_MEASURE) as RenovationMeasureId[]
+  ).filter((measureId) => {
+    // Per surface: an area-weighted mean of equal values can round above the target.
+    const surfaces = bui.building_surface.filter(
+      (surface) =>
+        classifyEnvelopeSurface(surface) ===
+        ENVELOPE_ELEMENT_BY_MEASURE[measureId],
+    );
+    return (
+      surfaces.length > 0 &&
+      surfaces.every(
+        (surface) => surface.u_value <= U_VALUE_TARGETS[measureId]!,
+      )
+    );
+  });
+}
 
 export const PV_MEASURE_ID: RenovationMeasureId = "pv";
 

@@ -27,7 +27,10 @@ import {
   modeledPvKwp,
   type SimulatedBuilding,
 } from "./simulatedBuilding";
-import { U_VALUE_TARGETS } from "./renovationEcmParams";
+import {
+  ENVELOPE_ELEMENT_BY_MEASURE,
+  U_VALUE_TARGETS,
+} from "./renovationEcmParams";
 
 /**
  * Which sheet stands for each measure. Several sheets can serve one measure and
@@ -52,16 +55,6 @@ const DEFAULT_SHEET_BY_MEASURE: Partial<
   "air-water-heat-pump": "air-to-water-heat-pump",
   "condensing-boiler": "condensing-boiler",
   pv: "photovoltaic-system",
-};
-
-/** Envelope element each insulation/window measure is applied to. */
-const ENVELOPE_ELEMENT_BY_MEASURE: Partial<
-  Record<RenovationMeasureId, EnvelopeElement>
-> = {
-  "wall-insulation": "wall",
-  "roof-insulation": "roof",
-  "floor-insulation": "floor",
-  windows: "window",
 };
 
 interface Point {

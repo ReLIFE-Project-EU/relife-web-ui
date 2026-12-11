@@ -5,6 +5,7 @@
 
 import { Alert, Box, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
+import { measuresAlreadyMet } from "../../../../services/renovationEcmParams";
 import { modeledPvKwp } from "../../../../services/simulatedBuilding";
 import type { RenovationMeasureId } from "../../context/types";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
@@ -16,7 +17,12 @@ export function MeasureSelector() {
   const { state, dispatch } = useHomeAssistant();
   const { renovation } = useHomeAssistantServices();
 
-  const selectedMeasures = state.renovation.selectedMeasures;
+  const alreadyMetIds = state.estimation
+    ? measuresAlreadyMet(state.estimation.simulated.bui)
+    : [];
+  const selectedMeasures = state.renovation.selectedMeasures.filter(
+    (measureId) => !alreadyMetIds.includes(measureId),
+  );
   const hasPv = selectedMeasures.includes("pv");
   const pvKwp = state.estimation
     ? modeledPvKwp(state.estimation.simulated)
@@ -39,6 +45,7 @@ export function MeasureSelector() {
         eligibleIds={renovation
           .getAnalysisEligibleMeasures()
           .map((measure) => measure.id)}
+        alreadyMetIds={alreadyMetIds}
         onToggle={handleToggleMeasure}
       />
 

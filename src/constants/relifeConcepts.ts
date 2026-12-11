@@ -3,6 +3,9 @@ import type { RenovationMeasureId } from "../types/renovation";
 export const HEATING_SYSTEM_CONFLICT_MESSAGE =
   "Choose only one heating system.";
 
+/** Marks a measure whose part of the building already meets its target. */
+export const MEASURE_ALREADY_MET_LABEL = "Already at this level";
+
 export const analysisLoadingCopy = {
   titles: {
     home: "Home energy profile",

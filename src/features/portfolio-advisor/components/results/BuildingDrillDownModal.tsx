@@ -25,6 +25,7 @@ import type { ReactNode } from "react";
 import { ConceptMetricCard } from "../../../../components/shared/ConceptMetricCard";
 import { ConceptExplainer } from "../../../../components/shared/ConceptExplainer";
 import {
+  MEASURE_ALREADY_MET_LABEL,
   relifeConcepts,
   type ConceptId,
 } from "../../../../constants/relifeConcepts";
@@ -51,6 +52,7 @@ import { formatArchetypeName } from "../../../../utils/archetypeLabels";
 import { CashFlowChart } from "../../../../components/shared/CashFlowChart";
 import { baselineScenarioOf, renovatedOf } from "../../services/scenarioLookup";
 import type { PRABuilding, BuildingAnalysisResult } from "../../context/types";
+import { usePortfolioAdvisorServices } from "../../hooks/usePortfolioAdvisorServices";
 import { FinancialRiskAnalytics } from "./FinancialRiskAnalytics";
 
 const MODAL_WIDTH = 880;
@@ -143,6 +145,7 @@ export function BuildingDrillDownModal({
   result,
   projectLifetime,
 }: BuildingDrillDownModalProps) {
+  const { renovation } = usePortfolioAdvisorServices();
   const archetype = result?.estimation?.simulated.archetype;
   const renovated = result ? renovatedOf(result) : undefined;
   const baseline = result ? baselineScenarioOf(result) : undefined;
@@ -359,6 +362,18 @@ export function BuildingDrillDownModal({
                   {savingsAvailabilityExplanation[availability]}
                 </Alert>
               )}
+
+              {result.skippedMeasureIds &&
+                result.skippedMeasureIds.length > 0 && (
+                  <Group gap="xs">
+                    {result.skippedMeasureIds.map((measureId) => (
+                      <Badge key={measureId} color="gray" variant="light">
+                        {renovation.getMeasure(measureId)?.name ?? measureId}:{" "}
+                        {MEASURE_ALREADY_MET_LABEL}
+                      </Badge>
+                    ))}
+                  </Group>
+                )}
 
               {(result.costSource?.capexFromLookup ||
                 result.costSource?.opexFromLookup) && (

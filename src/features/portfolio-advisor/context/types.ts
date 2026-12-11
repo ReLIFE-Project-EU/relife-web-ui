@@ -88,6 +88,8 @@ export interface BuildingAnalysisResult {
   financialResults?: FinancialResults;
   /** Provenance of the costs used; set when status === "success". */
   costSource?: CostSource;
+  /** Selected measures left out because the building already meets them. */
+  skippedMeasureIds?: RenovationMeasureId[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
