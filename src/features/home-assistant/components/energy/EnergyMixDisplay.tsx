@@ -29,7 +29,7 @@ export function EnergyMixDisplay() {
     return null;
   }
 
-  const { heatingNeed, coolingNeed, thermalNeed } = estimation.baseline;
+  const { heatingNeed, coolingNeed } = estimation.baseline;
 
   if (!Number.isFinite(heatingNeed) || !Number.isFinite(coolingNeed)) {
     return null;
@@ -40,7 +40,7 @@ export function EnergyMixDisplay() {
       <Stack gap="lg">
         <Title order={4}>Energy need</Title>
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <DemandSection
             title="Space heating"
             value={heatingNeed}
@@ -52,11 +52,6 @@ export function EnergyMixDisplay() {
             icon={
               <IconSnowflake size={16} color="var(--mantine-color-blue-5)" />
             }
-          />
-          <DemandSection
-            title="Total"
-            value={thermalNeed}
-            icon={<IconFlame size={16} color="var(--mantine-color-gray-6)" />}
           />
         </SimpleGrid>
       </Stack>
@@ -79,20 +74,15 @@ function DemandSection({ title, value, icon }: DemandSectionProps) {
         borderRadius: "var(--mantine-radius-sm)",
       }}
     >
-      <Text size="sm" fw={500} mb="sm">
-        {title}
-      </Text>
-      <Stack gap="xs">
-        <Group gap="xs">
-          {icon}
-          <Text size="sm" c="dimmed">
-            Annual demand
-          </Text>
-        </Group>
-        <Text size="md" fw={500} ml={24}>
-          {formatEnergyPerYear(value)}
+      <Group gap="xs" mb="xs">
+        {icon}
+        <Text size="sm" fw={500}>
+          {title}
         </Text>
-      </Stack>
+      </Group>
+      <Text size="md" fw={500}>
+        {formatEnergyPerYear(value)}
+      </Text>
     </Box>
   );
 }

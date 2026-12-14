@@ -61,11 +61,13 @@ export function PackagesStep() {
               key={packageId}
               onClick={() => togglePackage(packageId)}
               w="100%"
+              h="100%"
             >
               <Card
                 withBorder
                 radius="md"
                 p="md"
+                h="100%"
                 className={`${classes.selectCard} ${isSelected ? classes.on : ""}`}
               >
                 <Group justify="space-between" align="center">
@@ -103,7 +105,6 @@ export function PackagesStep() {
         onApplyTariffs={(tariffs) =>
           dispatch({ type: "SET_ENERGY_TARIFFS", ...tariffs })
         }
-        isApplying={isRunning}
       />
       <StepNavigation
         currentStep={2}
@@ -114,6 +115,13 @@ export function PackagesStep() {
         primaryActionLabel="Run analysis"
         isLoading={isRunning}
         primaryDisabled={selectedPackages.length === 0 || !areTariffsReady}
+        hint={
+          selectedPackages.length === 0
+            ? "Select at least one package."
+            : !areTariffsReady
+              ? "Energy prices are still loading."
+              : null
+        }
       />
     </Stack>
   );

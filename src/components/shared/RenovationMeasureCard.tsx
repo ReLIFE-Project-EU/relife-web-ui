@@ -37,19 +37,6 @@ function getCategoryColor(category: string): string {
   }
 }
 
-function getCategoryLabel(category: string): string {
-  switch (category) {
-    case "envelope":
-      return "Envelope";
-    case "systems":
-      return "Systems";
-    case "renewable":
-      return "Renewables";
-    default:
-      return "Other";
-  }
-}
-
 export function RenovationMeasureCard({
   measure,
   isSelected,
@@ -60,7 +47,6 @@ export function RenovationMeasureCard({
   tooltipWidth = 260,
 }: RenovationMeasureCardProps) {
   const categoryColor = getCategoryColor(measure.category);
-  const categoryLabel = getCategoryLabel(measure.category);
 
   return (
     <Card
@@ -120,13 +106,7 @@ export function RenovationMeasureCard({
         <MeasureEffectSummary measureId={measure.id} />
 
         <Stack gap="xs" mt="auto">
-          <Group justify="space-between" align="center">
-            <Badge
-              color={disabled ? "gray" : categoryColor}
-              variant={isSelected ? "filled" : "light"}
-            >
-              {categoryLabel}
-            </Badge>
+          <Group justify="flex-end" align="center">
             <Checkbox
               checked={isSelected}
               onChange={() => !disabled && onToggle(measure.id)}

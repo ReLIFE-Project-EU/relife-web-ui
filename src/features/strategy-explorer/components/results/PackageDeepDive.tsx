@@ -203,7 +203,7 @@ function PerArchetypeTable({ aggregate }: { aggregate: RSEPackageAggregate }) {
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Archetype</Table.Th>
-            <Table.Th>Category</Table.Th>
+            <Table.Th>Building type</Table.Th>
             <Table.Th>{compactConceptLabel("irr")}</Table.Th>
             <Table.Th>{relifeConcepts["payback-period"].label}</Table.Th>
             <Table.Th>

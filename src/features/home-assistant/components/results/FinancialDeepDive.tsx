@@ -13,7 +13,7 @@ import {
   RangeIndicator,
   ReadingText,
 } from "../../../../components/shared";
-import { compactConceptLabel } from "../../../../constants/relifeConcepts";
+import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import {
   readMetric,
   readRange,
@@ -136,7 +136,7 @@ function SecondaryMetrics({ result }: { result: FinancialResults }) {
     <div className={classes.finExtras}>
       {SECONDARY_METRICS.map(({ metric, conceptId }) => (
         <span key={metric}>
-          <b>{compactConceptLabel(conceptId)}</b>{" "}
+          <b>{relifeConcepts[conceptId].label}</b>{" "}
           <ReadingText reading={readMetric(appraised, metric)} />{" "}
           <ConceptExplainer conceptId={conceptId} />
         </span>

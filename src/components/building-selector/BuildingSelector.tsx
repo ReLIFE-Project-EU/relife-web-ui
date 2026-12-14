@@ -1,6 +1,5 @@
-import { Alert, Box, Card, Stack, Text } from "@mantine/core";
+import { Box, Card, Stack, Text } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconAlertTriangle } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
@@ -13,6 +12,7 @@ import type { ArchetypeDetails } from "../../types/archetype";
 import type { ArchetypeInfo } from "../../types/forecasting";
 import { validateModifications } from "../../utils/archetypeModifier";
 import { checkAreaArchetypeMismatch } from "../../utils/inputSanityChecks";
+import { ErrorAlert } from "../shared/ErrorAlert";
 import { AdjustmentPanel } from "./AdjustmentPanel";
 import {
   applyArchetypeChoice,
@@ -141,6 +141,7 @@ export function BuildingSelector({
     detailErrorsByKey,
     isCatalogLoading,
     catalogError,
+    reloadCatalog,
     cacheDetails,
     ensureDetails,
     preloadDetails,
@@ -515,15 +516,11 @@ export function BuildingSelector({
           </Text>
         </Box>
 
-        {(catalogError ?? selectError) && (
-          <Alert
-            color="red"
-            variant="light"
-            icon={<IconAlertTriangle size={16} />}
-          >
-            {catalogError ?? selectError}
-          </Alert>
-        )}
+        <ErrorAlert
+          title="Building options could not be loaded"
+          details={catalogError ?? selectError}
+          onRetry={catalogError ? reloadCatalog : undefined}
+        />
 
         <ArchetypeSection
           copy={copy}

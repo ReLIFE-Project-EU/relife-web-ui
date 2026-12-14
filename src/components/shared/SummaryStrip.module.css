@@ -1,0 +1,17 @@
+.strip {
+  background-color: var(--mantine-color-gray-2);
+}
+
+.cell {
+  background-color: var(--mantine-color-gray-0);
+  min-width: 0;
+}
+
+/* Pinned under the app header once the cells fit on one or two rows. */
+@media (min-width: 48em) {
+  .strip {
+    position: sticky;
+    top: var(--app-shell-header-height);
+    z-index: 10;
+  }
+}

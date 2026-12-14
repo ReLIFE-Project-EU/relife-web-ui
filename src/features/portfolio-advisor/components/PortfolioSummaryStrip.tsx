@@ -6,17 +6,19 @@
  * Reads only existing state — no new reducer fields, no new API calls.
  */
 
-import { Badge, Card, Group, Stack, Text } from "@mantine/core";
+import { Badge, Text } from "@mantine/core";
 import { useMemo } from "react";
-import { FundingPills, MetricEyebrow } from "../../../components/shared";
+import {
+  FundingPills,
+  SummaryStrip,
+  SummaryStripCell,
+} from "../../../components/shared";
 import { formatCurrency, formatNumber } from "../../../utils/formatters";
 import type { PortfolioAdvisorState } from "../context/types";
 
 interface PortfolioSummaryStripProps {
   state: PortfolioAdvisorState;
 }
-
-const STEPPER_OFFSET = 96; // matches useWizardStepScroll's scrollMarginTop
 
 export function PortfolioSummaryStrip({ state }: PortfolioSummaryStripProps) {
   const buildings = state.buildings;
@@ -53,113 +55,66 @@ export function PortfolioSummaryStrip({ state }: PortfolioSummaryStripProps) {
   })();
 
   return (
-    <Card
-      withBorder
-      radius="md"
-      p={0}
-      style={{
-        position: "sticky",
-        top: STEPPER_OFFSET,
-        zIndex: 10,
-        backgroundColor: "var(--mantine-color-gray-0)",
-      }}
-    >
-      <Group gap={0} grow wrap="nowrap" align="stretch">
-        <Cell label="Buildings">
-          {buildings.length > 0 ? (
-            formatNumber(buildings.length)
-          ) : (
-            <Text c="dimmed" span>
-              —
-            </Text>
-          )}
-        </Cell>
-        <Cell label="Floor area">
-          {totals.totalArea > 0 ? (
-            <>
-              {formatNumber(totals.totalArea)}
-              <Text component="span" size="xs" c="dimmed" ml={4}>
-                m²
-              </Text>
-            </>
-          ) : (
-            <Text c="dimmed" span>
-              —
-            </Text>
-          )}
-        </Cell>
-        <Cell label="CAPEX">
-          {totals.totalCapex > 0 ? (
-            <>
-              {formatCurrency(totals.totalCapex)}
-              {totals.hasAutoEstimated && (
-                <Text component="span" size="xs" c="dimmed" ml={4}>
-                  + auto-estimated
-                </Text>
-              )}
-            </>
-          ) : totals.hasAutoEstimated && buildings.length > 0 ? (
-            <Text c="dimmed" span>
-              Auto-estimated
-            </Text>
-          ) : (
-            <Text c="dimmed" span>
-              —
-            </Text>
-          )}
-        </Cell>
-        <Cell label="Project lifetime">
-          {state.projectLifetime}
-          <Text component="span" size="xs" c="dimmed" ml={4}>
-            years
+    <SummaryStrip>
+      <SummaryStripCell label="Buildings">
+        {buildings.length > 0 ? (
+          formatNumber(buildings.length)
+        ) : (
+          <Text c="dimmed" span>
+            —
           </Text>
-        </Cell>
-        <Cell label="Financing">
-          <FundingPills funding={state.funding} />
-        </Cell>
-        {!state.isEvaluating && (
-          <Cell label="Status" alignEnd>
-            <Badge color={status.color} variant="light">
-              {status.label}
-            </Badge>
-          </Cell>
         )}
-      </Group>
-    </Card>
-  );
-}
-
-function Cell({
-  label,
-  children,
-  alignEnd,
-}: {
-  label: string;
-  children: React.ReactNode;
-  alignEnd?: boolean;
-}) {
-  return (
-    <Stack
-      gap={2}
-      px="md"
-      py="xs"
-      style={{
-        borderRight: "1px solid var(--mantine-color-gray-2)",
-        minWidth: 0,
-      }}
-    >
-      <MetricEyebrow>{label}</MetricEyebrow>
-      <Text
-        component="div"
-        size="sm"
-        fw={600}
-        style={{
-          fontVariantNumeric: "tabular-nums",
-          alignSelf: alignEnd ? "flex-start" : "stretch",
-        }}
-      >
-        {children}
-      </Text>
-    </Stack>
+      </SummaryStripCell>
+      <SummaryStripCell label="Floor area">
+        {totals.totalArea > 0 ? (
+          <>
+            {formatNumber(totals.totalArea)}
+            <Text component="span" size="xs" c="dimmed" ml={4}>
+              m²
+            </Text>
+          </>
+        ) : (
+          <Text c="dimmed" span>
+            —
+          </Text>
+        )}
+      </SummaryStripCell>
+      <SummaryStripCell label="CAPEX">
+        {totals.totalCapex > 0 ? (
+          <>
+            {formatCurrency(totals.totalCapex)}
+            {totals.hasAutoEstimated && (
+              <Text component="span" size="xs" c="dimmed" ml={4}>
+                + auto-estimated
+              </Text>
+            )}
+          </>
+        ) : totals.hasAutoEstimated && buildings.length > 0 ? (
+          <Text c="dimmed" span>
+            Auto-estimated
+          </Text>
+        ) : (
+          <Text c="dimmed" span>
+            —
+          </Text>
+        )}
+      </SummaryStripCell>
+      <SummaryStripCell label="Project lifetime">
+        {state.projectLifetime}
+        <Text component="span" size="xs" c="dimmed" ml={4}>
+          years
+        </Text>
+      </SummaryStripCell>
+      <SummaryStripCell label="Financing">
+        <FundingPills funding={state.funding} />
+      </SummaryStripCell>
+      {!state.isEvaluating && (
+        <SummaryStripCell label="Status">
+          <Badge color={status.color} variant="light">
+            {status.label}
+          </Badge>
+        </SummaryStripCell>
+      )}
+    </SummaryStrip>
   );
 }

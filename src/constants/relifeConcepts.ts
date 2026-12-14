@@ -480,7 +480,7 @@ const systemMeasureEffect = (
 
 export const simulationLocationSourceLabels = {
   user: "Your location",
-  catalogue: "Archetype catalogue location",
+  catalogue: "Reference building location",
 } as const;
 
 export const climateZoneLabels = {

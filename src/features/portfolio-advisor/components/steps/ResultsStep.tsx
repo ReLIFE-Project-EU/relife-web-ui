@@ -200,7 +200,6 @@ const PortfolioSummary = memo(function PortfolioSummary({
               conceptId="investment"
               prefix="Total"
               value={formatCurrency(aggregate.totalCapexEur)}
-              variant="highlight"
             />
             <ConceptMetricCard
               conceptId="npv"
@@ -208,7 +207,11 @@ const PortfolioSummary = memo(function PortfolioSummary({
               value={orDash(aggregate.totalNpvEur, (v) =>
                 formatMetricValue("NPV", v),
               )}
-              variant="highlight"
+              valueColor={
+                aggregate.totalNpvEur !== undefined && aggregate.totalNpvEur < 0
+                  ? "red"
+                  : undefined
+              }
             />
             <ConceptMetricCard
               conceptId="roi"
@@ -371,7 +374,10 @@ export function ResultsStep() {
       {/* Header */}
       <Title order={2}>Portfolio analysis results</Title>
 
-      <ErrorAlert error={state.error} title="Analysis error" />
+      <ErrorAlert
+        title="The portfolio analysis did not finish"
+        details={state.error}
+      />
 
       <Group justify="flex-end">
         <ResultsExportMenu
@@ -431,6 +437,7 @@ export function ResultsStep() {
         totalSteps={4}
         onPrevious={handlePrevious}
         previousLabel="Back to financing"
+        onStartOver={() => dispatch({ type: "RESET" })}
       />
     </Stack>
   );

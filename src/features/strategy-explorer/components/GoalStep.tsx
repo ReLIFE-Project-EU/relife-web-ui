@@ -4,13 +4,13 @@ import {
   Card,
   Group,
   NumberInput,
+  Radio,
   Stack,
   Text,
   ThemeIcon,
   Title,
-  UnstyledButton,
 } from "@mantine/core";
-import { IconBolt, IconCash, IconCheck, IconLeaf } from "@tabler/icons-react";
+import { IconBolt, IconCash, IconLeaf } from "@tabler/icons-react";
 import { StepNavigation } from "../../../components/shared/StepNavigation";
 import { browserNumberSeparators } from "../../../utils/formatters";
 import { useStrategyExplorer } from "../hooks/useStrategyExplorer";
@@ -82,24 +82,25 @@ export function GoalStep() {
     <Stack gap="xl">
       <Title order={2}>Renovation goal</Title>
 
-      <Stack gap="md">
-        {GOAL_OPTIONS.map((option) => {
-          const isSelected = selectedGoal?.kind === option.kind;
-          const Icon = option.icon;
+      <Radio.Group
+        aria-label="Renovation goal"
+        value={selectedGoal?.kind ?? null}
+        onChange={(kind) => handleSelect(kind as RSERenovationGoal["kind"])}
+      >
+        <Stack gap="md">
+          {GOAL_OPTIONS.map((option) => {
+            const isSelected = selectedGoal?.kind === option.kind;
+            const Icon = option.icon;
 
-          return (
-            <UnstyledButton
-              key={option.kind}
-              onClick={() => handleSelect(option.kind)}
-              w="100%"
-            >
+            return (
               <Card
+                key={option.kind}
                 withBorder
                 radius="md"
-                p="lg"
+                p={0}
                 className={`${classes.selectCard} ${isSelected ? classes.on : ""}`}
               >
-                <Stack gap="sm">
+                <Radio.Card value={option.kind} p="lg" bd={0} bg="transparent">
                   <Group gap="sm" align="center" wrap="nowrap">
                     <ThemeIcon
                       size={36}
@@ -117,47 +118,39 @@ export function GoalStep() {
                         {option.description}
                       </Text>
                     </Box>
-                    {isSelected ? (
-                      <ThemeIcon
-                        size={22}
-                        radius="xl"
-                        color="relife.7"
-                        variant="filled"
-                      >
-                        <IconCheck size={14} />
-                      </ThemeIcon>
-                    ) : null}
+                    <Radio.Indicator color="relife.7" />
                   </Group>
+                </Radio.Card>
 
-                  {option.kind === "financial" && isSelected && (
-                    <NumberInput
-                      label="Maximum budget"
-                      description="Across all properties."
-                      placeholder="e.g. 1,000,000"
-                      prefix="€ "
-                      value={budget}
-                      onChange={(val) => {
-                        const num = typeof val === "number" ? val : "";
-                        setBudget(num);
-                        dispatch({
-                          type: "SET_GOAL",
-                          goal: {
-                            kind: "financial",
-                            maxBudgetEur: typeof num === "number" ? num : 0,
-                          },
-                        });
-                      }}
-                      min={0}
-                      {...browserNumberSeparators}
-                      mt="sm"
-                    />
-                  )}
-                </Stack>
+                {option.kind === "financial" && isSelected && (
+                  <NumberInput
+                    label="Maximum budget"
+                    description="Across all properties."
+                    placeholder="e.g. 1,000,000"
+                    prefix="€ "
+                    value={budget}
+                    onChange={(val) => {
+                      const num = typeof val === "number" ? val : "";
+                      setBudget(num);
+                      dispatch({
+                        type: "SET_GOAL",
+                        goal: {
+                          kind: "financial",
+                          maxBudgetEur: typeof num === "number" ? num : 0,
+                        },
+                      });
+                    }}
+                    min={0}
+                    {...browserNumberSeparators}
+                    px="lg"
+                    pb="lg"
+                  />
+                )}
               </Card>
-            </UnstyledButton>
-          );
-        })}
-      </Stack>
+            );
+          })}
+        </Stack>
+      </Radio.Group>
 
       <StepNavigation
         currentStep={1}
@@ -167,6 +160,7 @@ export function GoalStep() {
         onNext={handleNext}
         nextLabel="Choose packages"
         primaryDisabled={!selectedGoal}
+        hint={selectedGoal ? null : "Choose a goal to continue."}
       />
     </Stack>
   );

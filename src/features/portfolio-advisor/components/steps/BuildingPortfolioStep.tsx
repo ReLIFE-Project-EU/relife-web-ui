@@ -13,6 +13,7 @@ import {
   Center,
   Drawer,
   Group,
+  Popover,
   Select,
   Stack,
   Table,
@@ -41,8 +42,9 @@ import { checkAreaArchetypeMismatch } from "../../../../utils/inputSanityChecks"
 import {
   countryFlag,
   countryNameToCode,
-  formatArchetypeName,
+  formatArchetypeCategoryLabel,
 } from "../../../../utils/archetypeLabels";
+import { formatNumber } from "../../../../utils/formatters";
 import { usePortfolioAdvisor } from "../../hooks/usePortfolioAdvisor";
 import { StepNavigation } from "../../../../components/shared/StepNavigation";
 import type { PRABuilding } from "../../context/types";
@@ -60,6 +62,9 @@ interface SortState {
   key: SortKey;
   dir: "asc" | "desc";
 }
+
+/** Narrowest width at which the six columns stay on one line each. */
+const TABLE_MIN_WIDTH = 720;
 
 const SORT_STARTING_DIR: Record<SortKey, "asc" | "desc"> = {
   name: "asc",
@@ -86,7 +91,7 @@ function compareBuildings(
     default: {
       const va = String(a[sort.key] ?? "");
       const vb = String(b[sort.key] ?? "");
-      return va.localeCompare(vb) * dir;
+      return va.localeCompare(vb, undefined, { numeric: true }) * dir;
     }
   }
 }
@@ -144,7 +149,7 @@ export function BuildingPortfolioStep() {
     });
     return Array.from(set)
       .sort((a, b) => a.localeCompare(b))
-      .map((c) => ({ value: c, label: c }));
+      .map((c) => ({ value: c, label: formatArchetypeCategoryLabel(c) }));
   }, [state.buildings]);
 
   const filteredSorted = useMemo(() => {
@@ -180,7 +185,7 @@ export function BuildingPortfolioStep() {
           Building portfolio
         </Title>
         <Text c="dimmed" size="sm">
-          Import buildings from a CSV file or add them manually.
+          Add buildings one by one or import them from a saved portfolio.
         </Text>
       </Box>
 
@@ -256,7 +261,7 @@ export function BuildingPortfolioStep() {
             </Group>
           </Group>
 
-          <Table.ScrollContainer minWidth={900}>
+          <Table.ScrollContainer minWidth={TABLE_MIN_WIDTH}>
             <Table striped highlightOnHover withTableBorder={false}>
               <Table.Thead>
                 <Table.Tr>
@@ -291,7 +296,6 @@ export function BuildingPortfolioStep() {
                     sort={sort}
                     onSort={toggleSort}
                   />
-                  <Table.Th>Archetype</Table.Th>
                   <Table.Th>Source</Table.Th>
                   <Table.Th />
                 </Table.Tr>
@@ -300,11 +304,27 @@ export function BuildingPortfolioStep() {
                 {filteredSorted.map((building) => (
                   <Table.Tr key={building.id}>
                     <Table.Td>
-                      <Text size="sm" fw={500}>
-                        {building.name}
-                      </Text>
+                      <Group gap="xs" wrap="nowrap">
+                        <Text size="sm" fw={500}>
+                          {building.name}
+                        </Text>
+                        {building.modifications &&
+                          Object.keys(building.modifications).length > 0 && (
+                            <Badge
+                              size="xs"
+                              color="orange"
+                              variant="light"
+                              leftSection={<IconPencil size={10} />}
+                              style={{ flexShrink: 0 }}
+                            >
+                              Customized
+                            </Badge>
+                          )}
+                      </Group>
                     </Table.Td>
-                    <Table.Td>{building.category}</Table.Td>
+                    <Table.Td>
+                      {formatArchetypeCategoryLabel(building.category)}
+                    </Table.Td>
                     <Table.Td>
                       <Group gap={4} wrap="nowrap">
                         {(() => {
@@ -322,7 +342,7 @@ export function BuildingPortfolioStep() {
                           size="sm"
                           style={{ fontVariantNumeric: "tabular-nums" }}
                         >
-                          {building.floorArea}
+                          {formatNumber(building.floorArea)}
                         </Text>
                         {building.archetypeFloorArea &&
                           checkAreaArchetypeMismatch(
@@ -350,49 +370,21 @@ export function BuildingPortfolioStep() {
                     </Table.Td>
                     <Table.Td>{building.constructionPeriod}</Table.Td>
                     <Table.Td>
-                      {building.archetypeName ? (
-                        <Group gap="xs" wrap="nowrap">
-                          <Tooltip label={building.archetypeName}>
-                            <Text size="sm">
-                              {formatArchetypeName(building.archetypeName)}
-                            </Text>
-                          </Tooltip>
-                          {building.modifications &&
-                            Object.keys(building.modifications).length > 0 && (
-                              <Badge
-                                size="xs"
-                                color="orange"
-                                variant="light"
-                                leftSection={<IconPencil size={10} />}
-                              >
-                                Customized
-                              </Badge>
-                            )}
-                        </Group>
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
                       <Badge
                         size="sm"
                         variant="light"
                         color={building.source === "csv" ? "blue" : "green"}
+                        style={{ flexShrink: 0 }}
+                        miw="fit-content"
                       >
                         {building.source === "csv" ? "CSV" : "Manual"}
                       </Badge>
                     </Table.Td>
                     <Table.Td>
-                      <ActionIcon
-                        color="red"
-                        variant="subtle"
-                        onClick={() => handleRemove(building.id)}
-                        aria-label={`Remove ${building.name}`}
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
+                      <RemoveBuildingButton
+                        name={building.name}
+                        onConfirm={() => handleRemove(building.id)}
+                      />
                     </Table.Td>
                   </Table.Tr>
                 ))}
@@ -454,6 +446,51 @@ export function BuildingPortfolioStep() {
         primaryDisabled={state.buildings.length === 0}
       />
     </Stack>
+  );
+}
+
+function RemoveBuildingButton({
+  name,
+  onConfirm,
+}: {
+  name: string;
+  onConfirm: () => void;
+}) {
+  const [opened, { close, toggle }] = useDisclosure(false);
+
+  return (
+    <Popover
+      opened={opened}
+      onChange={(next) => !next && close()}
+      position="left"
+      withArrow
+      shadow="md"
+      trapFocus
+    >
+      <Popover.Target>
+        <ActionIcon
+          color="red"
+          variant="subtle"
+          onClick={toggle}
+          aria-label={`Remove ${name}`}
+        >
+          <IconTrash size={16} />
+        </ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <Text size="sm">Remove {name}?</Text>
+          <Group gap="xs" justify="flex-end">
+            <Button size="xs" variant="default" onClick={close}>
+              Keep
+            </Button>
+            <Button size="xs" color="red" onClick={onConfirm}>
+              Remove
+            </Button>
+          </Group>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   );
 }
 

@@ -142,32 +142,33 @@ export function FinancingStep() {
           />
 
           {/* Funding summary — derived from existing state, no new fields */}
-          <div>
-            <SimpleGrid cols={{ base: 1, sm: 4 }} spacing="md">
-              <MetricCard
-                label="Total CAPEX"
-                value={formatCurrency(totalCapex)}
-              />
-              <MetricCard
-                label="Subsidy"
-                value={formatCurrency(totalSubsidy)}
-              />
-              <MetricCard
-                label="Loan amount"
-                value={formatCurrency(totalLoan)}
-                variant="highlight"
-              />
-              <MetricCard
-                label="Owner equity"
-                value={formatCurrency(totalEquity)}
-              />
-            </SimpleGrid>
-            {hasAutoEstimated && (
-              <Text size="xs" c="dimmed" mt="xs">
-                Excludes buildings with auto-estimated costs.
-              </Text>
-            )}
-          </div>
+          {totalCapex > 0 && (
+            <div>
+              <SimpleGrid cols={{ base: 1, sm: 4 }} spacing="md">
+                <MetricCard
+                  label="Total CAPEX"
+                  value={formatCurrency(totalCapex)}
+                />
+                <MetricCard
+                  label="Subsidy"
+                  value={formatCurrency(totalSubsidy)}
+                />
+                <MetricCard
+                  label="Loan amount"
+                  value={formatCurrency(totalLoan)}
+                />
+                <MetricCard
+                  label="Owner equity"
+                  value={formatCurrency(totalEquity)}
+                />
+              </SimpleGrid>
+              {hasAutoEstimated && (
+                <Text size="xs" c="dimmed" mt="xs">
+                  Excludes buildings with auto-estimated costs.
+                </Text>
+              )}
+            </div>
+          )}
         </Stack>
       </Card>
 
@@ -177,11 +178,13 @@ export function FinancingStep() {
         onApplyTariffs={(tariffs) =>
           dispatch({ type: "SET_ENERGY_TARIFFS", ...tariffs })
         }
-        isApplying={state.isEvaluating}
       />
 
       {/* Error display */}
-      <ErrorAlert error={state.error} title="Analysis error" />
+      <ErrorAlert
+        title="The portfolio analysis did not finish"
+        details={state.error}
+      />
 
       {/* Navigation
           Note: a global Progress bar already shows during analysis at the

@@ -356,6 +356,7 @@ export function ResultsStep() {
         totalSteps={3}
         onPrevious={handlePrevious}
         previousLabel="Back to renovation options"
+        onStartOver={() => dispatch({ type: "RESET" })}
       />
     </Stack>
   );

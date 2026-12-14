@@ -1,4 +1,4 @@
-import { Box, Group, Pill, Text, type MantineColor } from "@mantine/core";
+import { Box, Group, Stack, Text, type MantineColor } from "@mantine/core";
 import {
   IconArrowDown,
   IconBolt,
@@ -38,54 +38,42 @@ export function MeasureEffectSummary({ measureId }: MeasureEffectSummaryProps) {
   const statements = [...profile.affects, ...profile.doesNotAffect];
 
   return (
-    <Pill.Group>
+    <Stack gap={6}>
       {statements.map((statement) => (
-        <EffectPill
+        <EffectRow
           key={`${statement.kind}-${statement.label}`}
           statement={statement}
         />
       ))}
-    </Pill.Group>
+    </Stack>
   );
 }
 
-function EffectPill({ statement }: { statement: MeasureEffectStatement }) {
+function EffectRow({ statement }: { statement: MeasureEffectStatement }) {
   const style = effectStyle[statement.kind];
   const Icon = style.icon;
 
   return (
-    <Pill
-      size="sm"
-      styles={{
-        label: {
-          display: "inline-flex",
+    <Group gap={6} wrap="nowrap" align="flex-start">
+      <Box
+        component="span"
+        c={`${style.color}.6`}
+        bg={`${style.color}.0`}
+        style={{
           alignItems: "center",
-          height: "100%",
-          lineHeight: 1,
-        },
-      }}
-    >
-      <Group gap={4} wrap="nowrap" align="center" style={{ height: "100%" }}>
-        <Box
-          component="span"
-          c={`${style.color}.6`}
-          bg={`${style.color}.0`}
-          style={{
-            alignItems: "center",
-            borderRadius: "50%",
-            display: "inline-flex",
-            flexShrink: 0,
-            height: 14,
-            justifyContent: "center",
-            width: 14,
-          }}
-        >
-          <Icon size={10} />
-        </Box>
-        <Text span size="xs" style={{ lineHeight: 1 }}>
-          {statement.label}
-        </Text>
-      </Group>
-    </Pill>
+          borderRadius: "50%",
+          display: "inline-flex",
+          flexShrink: 0,
+          height: 16,
+          justifyContent: "center",
+          width: 16,
+        }}
+      >
+        <Icon size={11} />
+      </Box>
+      <Text span size="xs" c="dimmed" lh={1.35}>
+        {statement.label}
+      </Text>
+    </Group>
   );
 }

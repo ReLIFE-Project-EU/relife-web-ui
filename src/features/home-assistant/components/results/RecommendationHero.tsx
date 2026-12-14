@@ -4,6 +4,7 @@
  * and full ranking list (right), driven by the active MCDA persona.
  */
 
+import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import { Alert, Group, Loader, Skeleton, Text } from "@mantine/core";
 import {
   IconAlertCircle,
@@ -95,7 +96,7 @@ export function RecommendationHero({
               "Recommendation unavailable"
             ) : (
               <>
-                Recommended for {personaLabel}{" "}
+                {relifeConcepts["priority-profile"].label}: {personaLabel}{" "}
                 <ConceptExplainer conceptId="mcda" />
               </>
             )}

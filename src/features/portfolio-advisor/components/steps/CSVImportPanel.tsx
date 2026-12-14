@@ -17,7 +17,6 @@ import {
   Title,
   UnstyledButton,
 } from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
 import {
   IconAlertCircle,
   IconArrowRight,
@@ -56,7 +55,10 @@ export function CSVImportPanel({
   const [loading, setLoading] = useState(false);
   const [importErrors, setImportErrors] = useState<string[]>([]);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
-  const [opened, { toggle }] = useDisclosure(true);
+  // Open by default only when there is something to import from.
+  const [openedByUser, setOpenedByUser] = useState<boolean | null>(null);
+  const opened = openedByUser ?? Boolean(session);
+  const toggle = () => setOpenedByUser(!opened);
 
   const portfolioUploadGuidance = !selectedPortfolioId
     ? portfolios.length === 0

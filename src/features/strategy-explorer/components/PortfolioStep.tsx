@@ -124,9 +124,19 @@ export function PortfolioStep() {
     );
   };
 
+  // Keeps the summary strip in step with the form while it is being filled.
+  const commitRows = (next: PortfolioRow[]) => {
+    setRows(next);
+    setValidationError(null);
+    dispatch({
+      type: "SET_PORTFOLIO",
+      portfolio: { selections: next.filter(isRowReady).map(toSelection) },
+    });
+  };
+
   const updateRow = (id: number, partial: Partial<PortfolioRow>) => {
-    setRows((prev) =>
-      prev.map((row) => {
+    commitRows(
+      rows.map((row) => {
         if (row.id !== id) return row;
         const updated = { ...row, ...partial };
         if ("country" in partial) {
@@ -144,7 +154,6 @@ export function PortfolioStep() {
         return updated;
       }),
     );
-    setValidationError(null);
   };
 
   const addRow = () => {
@@ -161,8 +170,7 @@ export function PortfolioStep() {
   };
 
   const removeRow = (id: number) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
-    setValidationError(null);
+    commitRows(rows.filter((row) => row.id !== id));
   };
 
   const validate = (): RSEPortfolioDefinition | null => {
@@ -320,9 +328,39 @@ export function PortfolioStep() {
         totalSteps={4}
         onNext={handleNext}
         nextLabel="Choose goal"
+        primaryDisabled={!rows.every(isRowReady)}
+        hint={
+          rows.every(isRowReady)
+            ? null
+            : "Each row needs a country, a building type, an archetype and a number of properties."
+        }
       />
     </Stack>
   );
+}
+
+function isRowReady(row: PortfolioRow): boolean {
+  return (
+    Boolean(row.country && row.category && row.name) &&
+    typeof row.buildingCount === "number" &&
+    Number.isInteger(row.buildingCount) &&
+    row.buildingCount > 0 &&
+    (!isApartmentLikeCategory(row.category) ||
+      (typeof row.unitFloorArea === "number" && row.unitFloorArea > 0))
+  );
+}
+
+function toSelection(
+  row: PortfolioRow,
+): RSEPortfolioDefinition["selections"][number] {
+  return {
+    archetype: { country: row.country, category: row.category, name: row.name },
+    buildingCount: row.buildingCount as number,
+    ...(isApartmentLikeCategory(row.category) &&
+    typeof row.unitFloorArea === "number"
+      ? { unitFloorArea: row.unitFloorArea }
+      : {}),
+  };
 }
 
 function archetypeKey(archetype: RSEArchetypeRef): string {

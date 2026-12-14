@@ -3,7 +3,8 @@
  * Screen 1: Collects building information and triggers energy estimation.
  */
 
-import { Badge, Grid, Stack, Text, Title } from "@mantine/core";
+import { Badge, Grid, Stack, Title } from "@mantine/core";
+import { formatArchetypeCategoryLabel } from "../../../../utils/archetypeLabels";
 import { useCallback, useMemo } from "react";
 import {
   BuildingSelector,
@@ -41,10 +42,6 @@ export function BuildingInfoStep() {
     Boolean(state.building.buildingType) &&
     Boolean(state.building.constructionPeriod);
   const archetypeDone = state.building.selectedArchetype !== undefined;
-
-  const completedCount = [locationDone, buildingDone, archetypeDone].filter(
-    Boolean,
-  ).length;
 
   const isValid = locationDone && buildingDone && archetypeDone;
 
@@ -146,7 +143,9 @@ export function BuildingInfoStep() {
     {
       id: "type",
       label: "Type",
-      value: state.building.buildingType || undefined,
+      value: state.building.buildingType
+        ? formatArchetypeCategoryLabel(state.building.buildingType)
+        : undefined,
       complete: Boolean(state.building.buildingType),
     },
     {
@@ -155,19 +154,7 @@ export function BuildingInfoStep() {
       value: state.building.constructionPeriod || undefined,
       complete: Boolean(state.building.constructionPeriod),
     },
-    {
-      id: "archetype",
-      label: "Archetype",
-      value: state.building.selectedArchetype?.name,
-      complete: archetypeDone,
-    },
   ];
-
-  const summaryNote = archetypeDone ? null : (
-    <Text size="xs" c="dimmed">
-      Choose your country, type of home and construction period to continue.
-    </Text>
-  );
 
   return (
     <Stack gap="lg">
@@ -202,18 +189,23 @@ export function BuildingInfoStep() {
               </Badge>
             }
             items={summaryItems}
-            note={summaryNote}
           />
         </Grid.Col>
       </Grid>
 
       {/* Error display */}
-      <ErrorAlert error={state.error} title="Estimation error" />
+      <ErrorAlert
+        title="We couldn't estimate your home's energy use"
+        details={state.error}
+      />
 
       {/* Sticky progress footer with primary CTA */}
       <StepProgressFooter
-        completedCount={completedCount}
-        totalCount={3}
+        hint={
+          archetypeDone
+            ? null
+            : "Choose your country, type of home and construction period to continue."
+        }
         primaryLabel="Show my energy profile"
         onPrimary={handleEstimateEPC}
         primaryDisabled={!isValid}

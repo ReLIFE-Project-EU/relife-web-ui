@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Alert, Box, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { Alert, Box, Stack, Text, Title } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { relifeConcepts } from "../../../constants/relifeConcepts";
 import { ErrorAlert } from "../../../components/shared/ErrorAlert";
+import { StepNavigation } from "../../../components/shared/StepNavigation";
 import { formatNumber } from "../../../utils/formatters";
 import { useStrategyExplorer } from "../hooks/useStrategyExplorer";
 import type { RSEPackageId } from "../types";
@@ -39,6 +40,10 @@ export function ResultsStep() {
     });
   };
 
+  const handlePrevious = () => {
+    dispatch({ type: "SET_STEP", step: 2 });
+  };
+
   const handleReset = () => {
     dispatch({ type: "RESET" });
   };
@@ -50,8 +55,20 @@ export function ResultsStep() {
           <Title order={2} mb="xs">
             Results
           </Title>
-          <Text c="dimmed">No results yet. Run the analysis first.</Text>
+          {!state.error && (
+            <Text c="dimmed">No results yet. Run the analysis first.</Text>
+          )}
         </Box>
+        <ErrorAlert
+          title="The strategy comparison did not finish"
+          details={state.error}
+        />
+        <StepNavigation
+          currentStep={3}
+          totalSteps={4}
+          onPrevious={handlePrevious}
+          previousLabel="Back to packages"
+        />
       </Stack>
     );
   }
@@ -82,7 +99,10 @@ export function ResultsStep() {
         </Text>
       </Box>
 
-      <ErrorAlert error={state.error} title="Analysis error" />
+      <ErrorAlert
+        title="The strategy comparison did not finish"
+        details={state.error}
+      />
 
       {unavailableCombinations.length > 0 && (
         <UnavailableCombinationsAlert combinations={unavailableCombinations} />
@@ -144,11 +164,13 @@ export function ResultsStep() {
         </Alert>
       )}
 
-      <Group justify="flex-start">
-        <Button onClick={handleReset} variant="default">
-          Start over
-        </Button>
-      </Group>
+      <StepNavigation
+        currentStep={3}
+        totalSteps={4}
+        onPrevious={handlePrevious}
+        previousLabel="Back to packages"
+        onStartOver={handleReset}
+      />
     </Stack>
   );
 }

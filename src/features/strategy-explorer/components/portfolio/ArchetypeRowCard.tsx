@@ -75,12 +75,7 @@ export function ArchetypeRowCard({
     <Card withBorder radius="md" p="md" className={classes.rowCard}>
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Group
-            gap="sm"
-            align="flex-start"
-            wrap="nowrap"
-            style={{ minWidth: 0 }}
-          >
+          <Group gap="sm" align="center" wrap="nowrap" style={{ minWidth: 0 }}>
             <ThemeIcon
               size="lg"
               radius="md"
@@ -90,16 +85,17 @@ export function ArchetypeRowCard({
               <IconBuildingCommunity size={18} />
             </ThemeIcon>
             <Box style={{ minWidth: 0 }}>
-              <Text size="sm" fw={700} truncate>
-                {isComplete && selectedLabel
-                  ? selectedLabel
-                  : `Archetype ${index + 1}`}
-              </Text>
-              {isComplete ? (
-                <Text size="xs" c="dimmed" truncate>
-                  ID: {selectedArchetype.name}
+              <Tooltip
+                label={selectedArchetype?.name}
+                disabled={!isComplete}
+                position="top-start"
+              >
+                <Text size="sm" fw={700} truncate lh="34px">
+                  {isComplete && selectedLabel
+                    ? selectedLabel
+                    : `Archetype ${index + 1}`}
                 </Text>
-              ) : null}
+              </Tooltip>
             </Box>
           </Group>
 
@@ -136,8 +132,8 @@ export function ArchetypeRowCard({
           </Grid.Col>
           <Grid.Col span={{ base: 12, sm: 6, md: 3 }}>
             <Select
-              label="Category"
-              placeholder="Select category"
+              label="Building type"
+              placeholder="Select building type"
               data={categoryOptions}
               value={row.category}
               onChange={(value) => onChange({ category: value ?? "" })}

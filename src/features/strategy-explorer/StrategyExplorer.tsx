@@ -1,24 +1,31 @@
 import {
+  ActionIcon,
   Badge,
   Box,
   Button,
-  Card,
   Container,
   Group,
   Stack,
   Stepper,
   Text,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import {
   IconBuildingCommunity,
   IconChartAreaLine,
   IconChartBar,
+  IconInfoCircle,
   IconPresentation,
   IconRefresh,
 } from "@tabler/icons-react";
 import { useRef } from "react";
 import { AnalysisProgress } from "../../components/AnalysisProgress";
+import {
+  ServiceOutageAlert,
+  SummaryStrip,
+  SummaryStripCell,
+} from "../../components/shared";
 import { relifeConcepts } from "../../constants/relifeConcepts";
 import {
   useGlobalLoadingState,
@@ -44,7 +51,7 @@ const WIZARD_TOP_SCROLL_MARGIN = 96;
 // Summary Strip
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SummaryStrip() {
+function StrategySummaryStrip() {
   const { state } = useStrategyExplorer();
   const portfolio = state.portfolio;
   const goal = state.goal;
@@ -59,7 +66,9 @@ function SummaryStrip() {
     if (!goal) return "Not selected";
     switch (goal.kind) {
       case "financial":
-        return `Financial (≤ ${formatCurrency(goal.maxBudgetEur)})`;
+        return goal.maxBudgetEur > 0
+          ? `Financial (≤ ${formatCurrency(goal.maxBudgetEur)})`
+          : "Financial";
       case "energy":
         return "Energy efficiency";
       case "emission":
@@ -78,90 +87,35 @@ function SummaryStrip() {
   })();
 
   return (
-    <Card
-      withBorder
-      radius="md"
-      p={0}
-      style={{
-        position: "sticky",
-        top: WIZARD_TOP_SCROLL_MARGIN,
-        zIndex: 10,
-        backgroundColor: "var(--mantine-color-gray-0)",
-      }}
-    >
-      <Group gap={0} grow wrap="nowrap" align="stretch">
-        <Cell label={relifeConcepts["modeled-property"].label}>
-          {totalBuildings > 0 ? (
-            formatNumber(totalBuildings)
-          ) : (
-            <Text c="dimmed" span>
-              —
-            </Text>
-          )}
-        </Cell>
-        <Cell label="Archetypes">
-          {portfolio.selections.length > 0 ? (
-            portfolio.selections.length
-          ) : (
-            <Text c="dimmed" span>
-              —
-            </Text>
-          )}
-        </Cell>
-        <Cell label="Packages">{packages.length}</Cell>
-        <Cell label="Goal">{goalLabel}</Cell>
-        {!state.isRunningWorkflow && (
-          <Cell label="Status" alignEnd>
-            <Badge color={status.color} variant="light">
-              {status.label}
-            </Badge>
-          </Cell>
+    <SummaryStrip>
+      <SummaryStripCell label={relifeConcepts["modeled-property"].label}>
+        {totalBuildings > 0 ? (
+          formatNumber(totalBuildings)
+        ) : (
+          <Text c="dimmed" span>
+            —
+          </Text>
         )}
-      </Group>
-    </Card>
-  );
-}
-
-function Cell({
-  label,
-  children,
-  alignEnd,
-}: {
-  label: string;
-  children: React.ReactNode;
-  alignEnd?: boolean;
-}) {
-  return (
-    <Stack
-      gap={2}
-      px="md"
-      py="xs"
-      style={{
-        borderRight: "1px solid var(--mantine-color-gray-2)",
-        minWidth: 0,
-      }}
-    >
-      <Text
-        size="10px"
-        fw={700}
-        c="dimmed"
-        tt="uppercase"
-        style={{ letterSpacing: "0.06em" }}
-      >
-        {label}
-      </Text>
-      <Text
-        component="div"
-        size="sm"
-        fw={600}
-        style={{
-          fontVariantNumeric: "tabular-nums",
-          alignSelf: alignEnd ? "flex-start" : "stretch",
-        }}
-      >
-        {children}
-      </Text>
-    </Stack>
+      </SummaryStripCell>
+      <SummaryStripCell label="Archetypes">
+        {portfolio.selections.length > 0 ? (
+          portfolio.selections.length
+        ) : (
+          <Text c="dimmed" span>
+            —
+          </Text>
+        )}
+      </SummaryStripCell>
+      <SummaryStripCell label="Packages">{packages.length}</SummaryStripCell>
+      <SummaryStripCell label="Goal">{goalLabel}</SummaryStripCell>
+      {!state.isRunningWorkflow && (
+        <SummaryStripCell label="Status">
+          <Badge color={status.color} variant="light">
+            {status.label}
+          </Badge>
+        </SummaryStripCell>
+      )}
+    </SummaryStrip>
   );
 }
 
@@ -209,35 +163,27 @@ function StrategyExplorerWizard() {
       <Stack gap="xl">
         <Group justify="space-between" align="flex-start">
           <Box style={{ minWidth: 0, maxWidth: "100%" }}>
-            <Title order={1} mb="xs">
-              Renovation Strategy Explorer
-            </Title>
-            <Text
-              size="xs"
-              c="dimmed"
-              mt="xs"
-              role="status"
-              aria-atomic="true"
-              aria-busy={publishedCache.status === "loading"}
-              style={{ overflowWrap: "anywhere" }}
-            >
-              {publishedCache.status === "not-found" ? (
-                "No published cache version"
-              ) : (
-                <>
-                  Cache version:{" "}
-                  {publishedCache.status === "ready" ? (
-                    <Text span inherit ff="monospace">
-                      {publishedCache.cacheVersion}
-                    </Text>
-                  ) : publishedCache.status === "loading" ? (
-                    "Loading…"
-                  ) : (
-                    "unavailable"
-                  )}
-                </>
+            <Group gap="xs" align="center" wrap="nowrap">
+              <Title order={1}>Renovation Strategy Explorer</Title>
+              {publishedCache.status !== "loading" && (
+                <Tooltip
+                  label={
+                    publishedCache.status === "ready"
+                      ? `Results version ${publishedCache.cacheVersion}`
+                      : "No published results version"
+                  }
+                  events={{ hover: true, focus: true, touch: true }}
+                >
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    aria-label="Results version"
+                  >
+                    <IconInfoCircle size={18} />
+                  </ActionIcon>
+                </Tooltip>
               )}
-            </Text>
+            </Group>
           </Box>
 
           {state.currentStep > 0 && (
@@ -254,13 +200,15 @@ function StrategyExplorerWizard() {
           )}
         </Group>
 
+        <ServiceOutageAlert needs={["financial"]} />
         <Box
           ref={topRef}
           aria-hidden
+          mt="calc(var(--mantine-spacing-xl) * -1)"
           style={{ scrollMarginTop: WIZARD_TOP_SCROLL_MARGIN }}
         />
 
-        <SummaryStrip />
+        <StrategySummaryStrip />
 
         <AnalysisProgress>
           <Stepper

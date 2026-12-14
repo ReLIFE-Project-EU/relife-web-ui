@@ -3,11 +3,12 @@
  * Provides consistent navigation buttons for wizard steps.
  */
 
-import { Button, Group } from "@mantine/core";
+import { Button, Group, Text } from "@mantine/core";
 import {
   IconArrowLeft,
   IconArrowRight,
   IconCalculator,
+  IconRefresh,
 } from "@tabler/icons-react";
 
 interface StepNavigationProps {
@@ -33,6 +34,10 @@ interface StepNavigationProps {
   disabled?: boolean;
   /** Whether the primary action should be disabled */
   primaryDisabled?: boolean;
+  /** Names what is still missing while the forward button is disabled. */
+  hint?: string | null;
+  /** Shown on the last step in place of a forward button. */
+  onStartOver?: () => void;
 }
 
 export function StepNavigation({
@@ -47,6 +52,8 @@ export function StepNavigation({
   isLoading = false,
   disabled = false,
   primaryDisabled = false,
+  hint,
+  onStartOver,
 }: StepNavigationProps) {
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === totalSteps - 1;
@@ -71,13 +78,17 @@ export function StepNavigation({
       </div>
 
       {/* Next / Primary Action button */}
-      <div>
+      <Group gap="md">
+        {hint && (
+          <Text size="sm" c="dimmed">
+            {hint}
+          </Text>
+        )}
         {hasPrimaryAction ? (
           <Button
             leftSection={<IconCalculator size={16} />}
             onClick={onPrimaryAction}
-            loading={isLoading}
-            disabled={disabled || primaryDisabled}
+            disabled={disabled || primaryDisabled || isLoading}
           >
             {primaryActionLabel}
           </Button>
@@ -89,8 +100,17 @@ export function StepNavigation({
           >
             {nextLabel}
           </Button>
+        ) : onStartOver ? (
+          <Button
+            variant="default"
+            leftSection={<IconRefresh size={16} />}
+            onClick={onStartOver}
+            disabled={disabled || isLoading}
+          >
+            Start over
+          </Button>
         ) : null}
-      </div>
+      </Group>
     </Group>
   );
 }

@@ -22,6 +22,7 @@ export function useArchetypeCatalog(service: BuildingSelectorService) {
   >({});
   const [isCatalogLoading, setIsCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const detailsRef = useRef<Record<string, ArchetypeDetails>>({});
   const inFlightDetailsRef = useRef<Map<string, Promise<ArchetypeDetails>>>(
     new Map(),
@@ -64,7 +65,12 @@ export function useArchetypeCatalog(service: BuildingSelectorService) {
     return () => {
       cancelled = true;
     };
-  }, [service]);
+  }, [service, catalogAttempt]);
+
+  const reloadCatalog = useCallback(
+    () => setCatalogAttempt((attempt) => attempt + 1),
+    [],
+  );
 
   const cacheDetails = useCallback(
     (details: ArchetypeDetails, key?: string) => {
@@ -175,6 +181,7 @@ export function useArchetypeCatalog(service: BuildingSelectorService) {
     detailErrorsByKey,
     isCatalogLoading,
     catalogError,
+    reloadCatalog,
     cacheDetails,
     ensureDetails,
     preloadDetails,

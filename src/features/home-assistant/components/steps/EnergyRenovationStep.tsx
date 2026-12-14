@@ -231,11 +231,13 @@ export function EnergyRenovationStep() {
         onApplyTariffs={(tariffs) =>
           dispatch({ type: "SET_ENERGY_TARIFFS", ...tariffs })
         }
-        isApplying={state.isEvaluating}
       />
 
       {/* Error display */}
-      <ErrorAlert error={state.error} title="Evaluation error" />
+      <ErrorAlert
+        title="We couldn't compare your renovation options"
+        details={state.error}
+      />
 
       {/* Navigation */}
       <StepNavigation
@@ -254,6 +256,13 @@ export function EnergyRenovationStep() {
           electricityTariff.eurPerKwh === null
         }
         disabled={isEstimatingCosts}
+        hint={
+          selectedPackageIds.length === 0
+            ? "Select at least one renovation package."
+            : !canEvaluate
+              ? "Each selected package needs its costs filled in."
+              : null
+        }
       />
     </Stack>
   );

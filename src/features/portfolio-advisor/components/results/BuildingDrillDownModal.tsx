@@ -269,8 +269,8 @@ export function BuildingDrillDownModal({
         <Stack gap="xl">
           {isError ? (
             <ErrorAlert
-              error={result.error ?? "Analysis failed for this building."}
-              title="Analysis error"
+              title="This building could not be analyzed"
+              details={result.error ?? "No reason was reported."}
             />
           ) : (
             <>

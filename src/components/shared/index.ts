@@ -13,6 +13,8 @@ export { MetricEyebrow } from "./MetricEyebrow";
 export { ReadingText } from "./ReadingText";
 export { RangeIndicator } from "./RangeIndicator";
 export type { RangeIndicatorProps } from "./RangeIndicator";
+export { ServiceOutageAlert } from "./ServiceOutageAlert";
+export { SummaryStrip, SummaryStripCell } from "./SummaryStrip";
 export { SelectionSummaryPanel } from "./SelectionSummaryPanel";
 export { SimulationLocationBadges } from "./SimulationLocationBadges";
 export type { SelectionSummaryItem } from "./SelectionSummaryPanel";

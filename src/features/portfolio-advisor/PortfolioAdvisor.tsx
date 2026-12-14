@@ -21,6 +21,7 @@ import {
 } from "@tabler/icons-react";
 import { useRef } from "react";
 import { AnalysisProgress } from "../../components/AnalysisProgress";
+import { ServiceOutageAlert } from "../../components/shared";
 import {
   useGlobalLoadingState,
   useSyncGlobalLoading,
@@ -124,7 +125,13 @@ function PortfolioAdvisorWizard() {
           )}
         </Group>
 
-        <Box ref={topRef} aria-hidden style={{ scrollMarginTop: 96 }} />
+        <ServiceOutageAlert needs={["forecasting", "financial", "technical"]} />
+        <Box
+          ref={topRef}
+          aria-hidden
+          mt="calc(var(--mantine-spacing-xl) * -1)"
+          style={{ scrollMarginTop: 96 }}
+        />
 
         {/* Sticky portfolio context strip */}
         <PortfolioSummaryStrip state={state} />

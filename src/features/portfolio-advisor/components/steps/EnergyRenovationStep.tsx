@@ -189,24 +189,6 @@ export function EnergyRenovationStep() {
         </Alert>
       )}
 
-      {buildingsWithoutMeasures.length > 0 && (
-        <Alert
-          color="red"
-          icon={<IconInfoCircle size={16} />}
-          title="Each building needs a measure selection"
-        >
-          Select renovation measures for:{" "}
-          <Text span fw={700}>
-            {buildingsWithoutMeasures
-              .slice(0, 5)
-              .map(({ name }) => name)
-              .join(", ")}
-            {buildingsWithoutMeasures.length > 5 ? ", ..." : ""}
-          </Text>
-          .
-        </Alert>
-      )}
-
       {/* Per-Building Measure Overrides — collapsed by default to give the
           measure grid above breathing room. */}
       <Accordion variant="separated" radius="md" multiple>
@@ -322,6 +304,11 @@ export function EnergyRenovationStep() {
         onNext={handleNext}
         nextLabel="Configure financing"
         primaryDisabled={!canProceed}
+        hint={
+          buildingsWithoutMeasures.length > 0
+            ? `${buildingsWithoutMeasures.length} of ${state.buildings.length} buildings have no measures selected.`
+            : null
+        }
       />
     </Stack>
   );

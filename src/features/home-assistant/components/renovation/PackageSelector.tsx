@@ -229,23 +229,10 @@ export function PackageSelector({
                   {estimateError && (
                     <ErrorAlert
                       color="yellow"
-                      title="Couldn't estimate costs"
-                      error={
-                        <Group justify="space-between" align="center">
-                          <Text size="sm">
-                            {estimateError} Enter the values manually or try
-                            again.
-                          </Text>
-                          <Button
-                            size="xs"
-                            variant="light"
-                            color="yellow"
-                            onClick={() => retry(pkg.id)}
-                          >
-                            Retry
-                          </Button>
-                        </Group>
-                      }
+                      title="We couldn't estimate the costs"
+                      error="Enter the values yourself or try again."
+                      details={estimateError}
+                      onRetry={() => retry(pkg.id)}
                     />
                   )}
 
