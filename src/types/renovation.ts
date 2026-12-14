@@ -9,6 +9,7 @@
  */
 
 import type { DeliveredEnergyCarrierBreakdown } from "./energy";
+import type { CapexPriceUnit } from "./financial";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Building Information Types (Screen 1)
@@ -172,6 +173,18 @@ export interface PackageFinancialInput {
   capexAutoEstimated?: boolean;
   /** True while maintenance still holds the EU reference-data estimate (cleared on manual edit). */
   opexAutoEstimated?: boolean;
+  /** Per-measure rows behind the estimated capex. */
+  measureCosts?: MeasureCost[];
+}
+
+/** How a measure's estimated cost is built; null fields mean it was not priced. */
+export interface MeasureCost {
+  measureId: RenovationMeasureId;
+  /** Area (m²) or capacity (kW) priced; null for a price that does not scale. */
+  quantity: number | null;
+  unitPrice: number | null;
+  unit: CapexPriceUnit | null;
+  cost: number | null;
 }
 
 export type PackageFinancialInputsById = Record<string, PackageFinancialInput>;

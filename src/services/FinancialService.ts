@@ -269,6 +269,7 @@ export class FinancialService implements IFinancialService {
       annualMaintenanceCost: metadata.annual_maintenance_cost ?? 0,
       capexFromLookup: metadata.capex_from_lookup ?? false,
       opexFromLookup: metadata.opex_from_lookup ?? false,
+      capexBreakdown: metadata.capex_breakdown,
     };
   }
 

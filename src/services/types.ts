@@ -23,7 +23,7 @@ import type {
   RenovationScenario,
   ScenarioId,
 } from "../types/renovation";
-import type { RenovationAction } from "../types/financial";
+import type { CapexBreakdownRow, RenovationAction } from "../types/financial";
 import type { APIPropertyType } from "../utils/apiMappings";
 import type { AuditCtx } from "../utils/auditLogger";
 import type { TariffReference } from "./energyTariffService";
@@ -270,6 +270,8 @@ export interface EstimatePackageCostsResult {
   annualMaintenanceCost: number;
   capexFromLookup: boolean;
   opexFromLookup: boolean;
+  /** Per-action rows behind `capex`; absent when the service sends none. */
+  capexBreakdown?: CapexBreakdownRow[];
 }
 
 export interface CalculateFinancialScenariosRequest {

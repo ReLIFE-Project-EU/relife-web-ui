@@ -338,6 +338,7 @@ export function homeAssistantReducer(
             annualMaintenanceCost: action.annualMaintenanceCost,
             capexAutoEstimated: true,
             opexAutoEstimated: true,
+            measureCosts: action.measureCosts,
           },
         },
         ...clearedEvaluationResults,

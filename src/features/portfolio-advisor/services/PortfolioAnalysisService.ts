@@ -11,7 +11,10 @@ import type {
   IRenovationService,
 } from "../../../services/types";
 import { normalizeSystemSelection } from "../../../services/measureNormalization";
-import { lookupPackageCosts } from "../../../services/packageCostLookup";
+import {
+  lookupPackageCosts,
+  type PackageCostLookupResult,
+} from "../../../services/packageCostLookup";
 import { measuresAlreadyMet } from "../../../services/renovationEcmParams";
 import { hasMaintainedMeasure } from "../../../services/renovationActions";
 import { appraisedFigures } from "../../../services/savingsState";
@@ -20,6 +23,7 @@ import type {
   BuildingInfo,
   EstimationResult,
   FundingOptions,
+  MeasureCost,
   RenovationMeasureId,
   RenovationPackage,
 } from "../../../types/renovation";
@@ -305,6 +309,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       capexFromLookup: false,
       opexFromLookup: false,
     };
+    let measureCosts: MeasureCost[] | undefined;
 
     if (capex === null || maintenanceCost === null) {
       const lookup = await this.lookupCosts(
@@ -317,6 +322,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       if (capex === null) {
         capex = lookup.capex;
         costSource.capexFromLookup = true;
+        measureCosts = lookup.measureCosts;
       }
       if (maintenanceCost === null) {
         maintenanceCost = lookup.annualMaintenanceCost;
@@ -367,6 +373,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       scenarios,
       financialResults: renovatedResults,
       costSource,
+      measureCosts,
       skippedMeasureIds,
     };
   }
@@ -382,7 +389,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
     measureIds: RenovationMeasureId[],
     projectLifetime: number,
     auditCtx?: AuditCtx,
-  ): Promise<{ capex: number; annualMaintenanceCost: number }> {
+  ): Promise<PackageCostLookupResult> {
     auditLog.info(
       "financial",
       "portfolio.cost.lookup.start",
@@ -415,14 +422,12 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
         annualMaintenanceCost: result.annualMaintenanceCost,
         capexFromLookup: result.capexFromLookup,
         opexFromLookup: result.opexFromLookup,
+        ...(auditLog.debugEnabled && { measureCosts: result.measureCosts }),
       },
       auditCtx,
     );
 
-    return {
-      capex: result.capex,
-      annualMaintenanceCost: result.annualMaintenanceCost,
-    };
+    return result;
   }
 
   /**

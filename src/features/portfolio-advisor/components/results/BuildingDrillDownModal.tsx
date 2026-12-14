@@ -30,6 +30,7 @@ import {
   type ConceptId,
 } from "../../../../constants/relifeConcepts";
 import { ErrorAlert } from "../../../../components/shared/ErrorAlert";
+import { MeasureCostTable } from "../../../../components/shared/MeasureCostTable";
 import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
 import { ReadingText } from "../../../../components/shared/ReadingText";
 import { SimulationLocationBadges } from "../../../../components/shared/SimulationLocationBadges";
@@ -374,6 +375,15 @@ export function BuildingDrillDownModal({
                     ))}
                   </Group>
                 )}
+
+              {result.measureCosts && (
+                <MeasureCostTable
+                  rows={result.measureCosts}
+                  measureName={(measureId) =>
+                    renovation.getMeasure(measureId)?.name ?? measureId
+                  }
+                />
+              )}
 
               {(result.costSource?.capexFromLookup ||
                 result.costSource?.opexFromLookup) && (

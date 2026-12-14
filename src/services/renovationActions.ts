@@ -70,6 +70,13 @@ const MEASURE_ACTION_MAP: Partial<
   },
 };
 
+/** Financial action a measure is priced as, if it is priced at all. */
+export function renovationActionNameOf(
+  measureId: RenovationMeasureId,
+): RenovationActionName | undefined {
+  return MEASURE_ACTION_MAP[measureId]?.action;
+}
+
 /** Actions with an annual maintenance cost in the Financial reference data. */
 const ACTIONS_WITH_MAINTENANCE_COST: ReadonlySet<RenovationActionName> =
   new Set([

@@ -198,6 +198,19 @@ export interface SchemeResult {
   kpi_histograms?: Record<string, SchemeKpiHistogram>;
 }
 
+/** What a CAPEX unit price is per; "EUR" is a price that does not scale. */
+export type CapexPriceUnit = "EUR/m2" | "EUR/kW" | "EUR";
+
+/** One renovation action's share of a looked-up CAPEX. */
+export interface CapexBreakdownRow {
+  action: RenovationActionName;
+  unit_price: number;
+  unit: CapexPriceUnit;
+  /** Area (m²) or capacity (kW) priced; null when `unit` is "EUR". */
+  quantity: number | null;
+  cost: number;
+}
+
 /**
  * Response `metadata` block. Typed for the keys the frontend reads; kept open
  * via an index signature so other keys (and unknown consumers) stay safe.
@@ -207,6 +220,8 @@ export interface RiskAssessmentResponseMetadata {
   capex?: number;
   /** True when `capex` was resolved from the reference data, not supplied. */
   capex_from_lookup?: boolean;
+  /** Per-action rows behind a looked-up `capex`; absent on older services. */
+  capex_breakdown?: CapexBreakdownRow[];
   /** Annual O&M cost used in the simulation (supplied value, or lookup result). */
   annual_maintenance_cost?: number;
   /** True when `annual_maintenance_cost` was resolved from the reference data. */

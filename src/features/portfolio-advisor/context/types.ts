@@ -10,6 +10,7 @@ import type {
   FundingOptions,
   IncentiveDetails,
   LoanDetails,
+  MeasureCost,
   RenovationMeasureId,
   RenovationScenario,
   RenovationSelections,
@@ -88,6 +89,8 @@ export interface BuildingAnalysisResult {
   financialResults?: FinancialResults;
   /** Provenance of the costs used; set when status === "success". */
   costSource?: CostSource;
+  /** Per-measure rows behind a looked-up CAPEX. */
+  measureCosts?: MeasureCost[];
   /** Selected measures left out because the building already meets them. */
   skippedMeasureIds?: RenovationMeasureId[];
 }

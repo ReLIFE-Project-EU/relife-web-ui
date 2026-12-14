@@ -8,6 +8,7 @@ export { ErrorAlert } from "./ErrorAlert";
 export { FinancingTypeCards } from "./FinancingTypeCards";
 export { FundingPills } from "./FundingPills";
 export { SubsidyInput } from "./SubsidyInput";
+export { MeasureCostTable } from "./MeasureCostTable";
 export { MetricCard } from "./MetricCard";
 export { MetricEyebrow } from "./MetricEyebrow";
 export { ReadingText } from "./ReadingText";

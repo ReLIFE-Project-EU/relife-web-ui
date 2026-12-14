@@ -78,6 +78,7 @@ export function usePackageCostEstimation(): PackageCostEstimation {
           packageId,
           capex: Math.round(result.capex),
           annualMaintenanceCost: Math.round(result.annualMaintenanceCost),
+          measureCosts: result.measureCosts,
         });
       } catch (error) {
         setErrorsById((prev) => ({

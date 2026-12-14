@@ -20,6 +20,7 @@ import type {
   IncentiveDetails,
   LoanDetails,
   MCDARankingResult,
+  MeasureCost,
   PackageFinancialInputsById,
   RenovationPackage,
   RenovationMeasureId,
@@ -123,6 +124,7 @@ export type HomeAssistantAction =
       packageId: string;
       capex: number;
       annualMaintenanceCost: number;
+      measureCosts?: MeasureCost[];
     }
 
   // Funding options

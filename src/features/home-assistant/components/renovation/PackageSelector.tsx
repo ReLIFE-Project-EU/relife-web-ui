@@ -20,7 +20,11 @@ import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
 import { hasMaintainedMeasure } from "../../../../services/renovationActions";
 import { checkCapexPerSqm } from "../../../../utils/inputSanityChecks";
-import { ConceptLabel, ErrorAlert } from "../../../../components/shared";
+import {
+  ConceptLabel,
+  ErrorAlert,
+  MeasureCostTable,
+} from "../../../../components/shared";
 import { browserNumberSeparators } from "../../../../utils/formatters";
 
 /** Outline "Estimated" tag used to mark an auto-filled cost. */
@@ -114,6 +118,11 @@ export function PackageSelector({
         const capexAutoEstimated = packageInput?.capexAutoEstimated ?? false;
         const opexAutoEstimated = packageInput?.opexAutoEstimated ?? false;
         const isEstimating = estimatingIds.has(pkg.id);
+        // Rows explain the estimate only; a typed cost has no such basis.
+        const measureCosts =
+          isSelected && capexAutoEstimated
+            ? packageInput?.measureCosts
+            : undefined;
         const estimateError = errorsById[pkg.id];
         const capexWarning =
           isSelected &&
@@ -144,14 +153,16 @@ export function PackageSelector({
                       {isSelected ? "Selected" : "Available"}
                     </Badge>
                   </Group>
-                  <Text size="sm">
-                    Included measures:{" "}
-                    {pkg.measureIds
-                      .map(
-                        (measureId) => renovation.getMeasure(measureId)?.name,
-                      )
-                      .join(", ")}
-                  </Text>
+                  {!measureCosts && (
+                    <Text size="sm">
+                      Included measures:{" "}
+                      {pkg.measureIds
+                        .map(
+                          (measureId) => renovation.getMeasure(measureId)?.name,
+                        )
+                        .join(", ")}
+                    </Text>
+                  )}
                 </Box>
 
                 <Button
@@ -165,6 +176,15 @@ export function PackageSelector({
                   {isSelected ? "Remove" : "Select"}
                 </Button>
               </Group>
+
+              {measureCosts && (
+                <MeasureCostTable
+                  rows={measureCosts}
+                  measureName={(measureId) =>
+                    renovation.getMeasure(measureId)?.name ?? measureId
+                  }
+                />
+              )}
 
               {isSelected && (
                 <Stack gap="sm">

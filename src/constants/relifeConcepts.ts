@@ -75,6 +75,8 @@ export type ConceptId =
   | "embodied-carbon"
   | "whole-life-carbon"
   | "investment"
+  | "measure-quantity"
+  | "unit-price"
   | "annual-maintenance-cost"
   | "own-funds"
   | "renovation-loan"
@@ -292,6 +294,17 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     label: "Investment",
     description: "Upfront renovation cost.",
     unit: "EUR",
+  },
+  "measure-quantity": {
+    id: "measure-quantity",
+    label: "Quantity",
+    description: "Surface area or system capacity the measure is priced for.",
+  },
+  "unit-price": {
+    id: "unit-price",
+    label: "Unit price",
+    description:
+      "Price the quantity is multiplied by, for the building's country.",
   },
   "annual-maintenance-cost": {
     id: "annual-maintenance-cost",

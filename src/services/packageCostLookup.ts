@@ -11,7 +11,10 @@
  * classification.
  */
 
-import { buildRenovationActions } from "./renovationActions";
+import {
+  buildRenovationActions,
+  renovationActionNameOf,
+} from "./renovationActions";
 import {
   envelopeForPricing,
   modeledHeatingCapacityKw,
@@ -21,7 +24,8 @@ import {
 import { surfaceAreasFromBui } from "../utils/archetypeModifier";
 import { getCountryDisplayName } from "../utils/countries";
 import type { EstimatePackageCostsResult, IFinancialService } from "./types";
-import type { RenovationMeasureId } from "../types/renovation";
+import type { MeasureCost, RenovationMeasureId } from "../types/renovation";
+import type { CapexBreakdownRow } from "../types/financial";
 
 export interface PackageCostLookupParams {
   /** Raw building country (code or display name); resolved internally. */
@@ -32,6 +36,11 @@ export interface PackageCostLookupParams {
   measureIds: RenovationMeasureId[];
   /** Optional evaluation horizon (years). */
   projectLifetime?: number;
+}
+
+export interface PackageCostLookupResult extends EstimatePackageCostsResult {
+  /** One row per package measure; absent when the service sends no breakdown. */
+  measureCosts?: MeasureCost[];
 }
 
 export interface PackageCostLookupDeps {
@@ -49,7 +58,7 @@ export interface PackageCostLookupDeps {
 export async function lookupPackageCosts(
   params: PackageCostLookupParams,
   deps: PackageCostLookupDeps,
-): Promise<EstimatePackageCostsResult> {
+): Promise<PackageCostLookupResult> {
   const country = getCountryDisplayName(params.country);
   if (!country || !params.simulated) {
     throw new Error(
@@ -67,9 +76,33 @@ export async function lookupPackageCosts(
     throw new Error("No priceable measures in this package.");
   }
 
-  return deps.financial.estimatePackageCosts({
+  const result = await deps.financial.estimatePackageCosts({
     country,
     renovationActions,
     projectLifetime: params.projectLifetime,
+  });
+  return {
+    ...result,
+    measureCosts:
+      result.capexBreakdown &&
+      toMeasureCosts(params.measureIds, result.capexBreakdown),
+  };
+}
+
+/** Pairs each package measure with its priced row; unpriced measures get nulls. */
+function toMeasureCosts(
+  measureIds: RenovationMeasureId[],
+  breakdown: CapexBreakdownRow[],
+): MeasureCost[] {
+  return measureIds.map((measureId) => {
+    const action = renovationActionNameOf(measureId);
+    const row = breakdown.find((candidate) => candidate.action === action);
+    return {
+      measureId,
+      quantity: row?.quantity ?? null,
+      unitPrice: row?.unit_price ?? null,
+      unit: row?.unit ?? null,
+      cost: row?.cost ?? null,
+    };
   });
 }
