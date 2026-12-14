@@ -4,6 +4,8 @@ import {
   IconBrandLinkedin,
   IconWorld,
 } from "@tabler/icons-react";
+import { RELIFE_PROJECT_URL } from "../config";
+
 const lifeLogo = "/life-logo.png";
 
 /** Offsets the padding of AppShell.Main so the footer spans its width. */
@@ -50,7 +52,7 @@ export const LayoutFooter = () => {
               color="gray"
               variant="subtle"
               component="a"
-              href="https://relife-project.eu/"
+              href={RELIFE_PROJECT_URL}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Main Website"

@@ -277,7 +277,9 @@ function RecommendationBody({
                 <strong>
                   {formatCurrency(winnerResult.capitalExpenditure)}
                 </strong>{" "}
-                investment
+                <ConceptExplainer conceptId="investment">
+                  <span>{relifeConcepts.investment.label.toLowerCase()}</span>
+                </ConceptExplainer>
               </>
             )}
           </Text>

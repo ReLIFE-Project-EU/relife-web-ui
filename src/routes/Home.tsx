@@ -10,6 +10,7 @@ import {
   Title,
 } from "@mantine/core";
 import { Link } from "react-router-dom";
+import { RELIFE_PROJECT_URL } from "../config";
 import { RELIFE_TOOLS } from "../constants/tools";
 import classes from "./Home.module.css";
 
@@ -43,7 +44,7 @@ export const Home = () => {
             </Title>
           </Box>
           <Anchor
-            href="https://relife-project.eu/"
+            href={RELIFE_PROJECT_URL}
             target="_blank"
             rel="noopener noreferrer"
             c="gray.9"

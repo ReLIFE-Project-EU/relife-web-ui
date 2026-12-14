@@ -62,6 +62,8 @@ export type ConceptId =
   | "total-floor-area"
   | "apartment-floor-area"
   | "annual-building-thermal-needs"
+  | "space-heating-need"
+  | "space-cooling-need"
   | "system-energy-consumption"
   | "recovered-loss-fraction"
   | "auxiliary-electricity-fraction"
@@ -198,6 +200,19 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
       "Heat that must be added or removed each year to keep rooms at the set temperatures.",
     unit: "kWh thermal/year",
     caveat: "Before equipment efficiency and solar electricity.",
+  },
+  "space-heating-need": {
+    id: "space-heating-need",
+    label: "Space heating",
+    description: "Heat needed each year to keep rooms at the heating setpoint.",
+    unit: "kWh thermal/year",
+  },
+  "space-cooling-need": {
+    id: "space-cooling-need",
+    label: "Space cooling",
+    description:
+      "Heat removed each year to keep rooms at the cooling setpoint.",
+    unit: "kWh thermal/year",
   },
   "system-energy-consumption": {
     id: "system-energy-consumption",

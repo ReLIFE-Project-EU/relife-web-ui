@@ -21,6 +21,9 @@ if (!VITE_SUPABASE_ANON_KEY) {
   );
 }
 
+export const RELIFE_PROJECT_URL =
+  import.meta.env.VITE_RELIFE_PROJECT_URL || "https://relife-project.eu/";
+
 // Supabase Configuration
 export const SUPABASE_CONFIG = {
   url: VITE_SUPABASE_URL,

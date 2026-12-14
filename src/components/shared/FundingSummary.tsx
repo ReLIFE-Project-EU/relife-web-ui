@@ -9,28 +9,36 @@ import { Text } from "@mantine/core";
 import { relifeConcepts } from "../../constants/relifeConcepts";
 import type { FundingOptions } from "../../types/renovation";
 import { formatCurrency, formatPercent } from "../../utils/formatters";
+import { ConceptExplainer } from "./ConceptExplainer";
 
 interface FundingSummaryProps {
   funding: FundingOptions;
 }
 
 export function FundingSummary({ funding }: FundingSummaryProps) {
-  const parts: string[] = [
-    funding.financingType === "loan"
-      ? relifeConcepts["renovation-loan"].label
-      : relifeConcepts["own-funds"].label,
-  ];
-
+  const financing =
+    funding.financingType === "loan" ? "renovation-loan" : "own-funds";
   const { incentives } = funding;
+  let subsidy: string | undefined;
   if (incentives.mode === "percentage" && incentives.upfrontPercentage > 0) {
-    parts.push(`${formatPercent(incentives.upfrontPercentage)} subsidy`);
+    subsidy = formatPercent(incentives.upfrontPercentage);
   } else if (incentives.mode === "amount" && incentives.upfrontAmount > 0) {
-    parts.push(`${formatCurrency(incentives.upfrontAmount)} subsidy`);
+    subsidy = formatCurrency(incentives.upfrontAmount);
   }
 
   return (
     <Text size="sm" fw={600}>
-      {parts.join(" + ")}
+      <ConceptExplainer conceptId={financing}>
+        <span>{relifeConcepts[financing].label}</span>
+      </ConceptExplainer>
+      {subsidy && (
+        <ConceptExplainer conceptId="upfront-subsidy">
+          <span>
+            {" "}
+            + {subsidy} {relifeConcepts["upfront-subsidy"].label.toLowerCase()}
+          </span>
+        </ConceptExplainer>
+      )}
     </Text>
   );
 }

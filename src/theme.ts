@@ -1,4 +1,4 @@
-import { createTheme } from "@mantine/core";
+import { Button, createTheme } from "@mantine/core";
 
 const relifeGreen = [
   "#F5FAEC", // very light greenish yellow (tint, 0)
@@ -19,4 +19,7 @@ export const theme = createTheme({
   },
   primaryColor: "relife",
   defaultRadius: "md",
+  components: {
+    Button: Button.extend({ defaultProps: { autoContrast: true } }),
+  },
 });

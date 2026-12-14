@@ -8,16 +8,10 @@
  * (actual consumption depends on system efficiency, e.g. heat pump COP).
  */
 
-import {
-  Box,
-  Card,
-  Group,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from "@mantine/core";
+import { Card, Group, SimpleGrid, Stack, Title } from "@mantine/core";
 import { IconFlame, IconSnowflake } from "@tabler/icons-react";
+import { relifeConcepts } from "../../../../constants/relifeConcepts";
+import { ConceptLabel, MetricCard } from "../shared";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { formatEnergyPerYear } from "../../utils/formatters";
 
@@ -38,16 +32,18 @@ export function EnergyMixDisplay() {
   return (
     <Card withBorder radius="md" p="lg">
       <Stack gap="lg">
-        <Title order={4}>Energy need</Title>
+        <Title order={4}>
+          {relifeConcepts["annual-building-thermal-needs"].shortLabel}
+        </Title>
 
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           <DemandSection
-            title="Space heating"
+            conceptId="space-heating-need"
             value={heatingNeed}
             icon={<IconFlame size={16} color="var(--mantine-color-orange-6)" />}
           />
           <DemandSection
-            title="Space cooling"
+            conceptId="space-cooling-need"
             value={coolingNeed}
             icon={
               <IconSnowflake size={16} color="var(--mantine-color-blue-5)" />
@@ -60,29 +56,21 @@ export function EnergyMixDisplay() {
 }
 
 interface DemandSectionProps {
-  title: string;
+  conceptId: "space-heating-need" | "space-cooling-need";
   value: number;
   icon: React.ReactNode;
 }
 
-function DemandSection({ title, value, icon }: DemandSectionProps) {
+function DemandSection({ conceptId, value, icon }: DemandSectionProps) {
   return (
-    <Box
-      p="md"
-      style={{
-        backgroundColor: "var(--mantine-color-gray-0)",
-        borderRadius: "var(--mantine-radius-sm)",
-      }}
-    >
-      <Group gap="xs" mb="xs">
-        {icon}
-        <Text size="sm" fw={500}>
-          {title}
-        </Text>
-      </Group>
-      <Text size="md" fw={500}>
-        {formatEnergyPerYear(value)}
-      </Text>
-    </Box>
+    <MetricCard
+      label={
+        <Group gap="xs" wrap="nowrap">
+          {icon}
+          <ConceptLabel conceptId={conceptId} withUnit={false} size="xs" />
+        </Group>
+      }
+      value={formatEnergyPerYear(value)}
+    />
   );
 }

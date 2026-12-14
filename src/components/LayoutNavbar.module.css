@@ -25,7 +25,3 @@
   justify-content: center;
   width: 30px;
 }
-
-.link[data-active] .section {
-  color: var(--nl-color);
-}

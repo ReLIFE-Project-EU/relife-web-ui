@@ -85,7 +85,11 @@ export function StrategyHero({
                     <strong>
                       {formatCurrency(winnerAggregate.totalCapexEur)}
                     </strong>{" "}
-                    gross investment
+                    <ConceptExplainer conceptId="investment">
+                      <span>
+                        gross {relifeConcepts.investment.label.toLowerCase()}
+                      </span>
+                    </ConceptExplainer>
                   </>
                 )}
               </Text>

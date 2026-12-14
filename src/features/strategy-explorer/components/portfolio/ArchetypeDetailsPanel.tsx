@@ -96,9 +96,7 @@ export function ArchetypeDetailsPanel({
           </>
         ) : null}
 
-        <Text size="sm" fw={600}>
-          Characteristics
-        </Text>
+        <MetricEyebrow>Characteristics</MetricEyebrow>
 
         {!details && !loadFailed ? (
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
