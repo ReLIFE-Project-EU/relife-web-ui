@@ -10,7 +10,9 @@ import {
 } from "../../services/savingsState";
 import type { AuditPayloads } from "../../types/auditEvents";
 import type { DeliveredEnergyCarrierBreakdown } from "../../types/energy";
+import type { ECMApplicationParams } from "../../types/forecasting";
 import type { RenovationMeasureId } from "../../types/renovation";
+import { envelopeElementsFromBui } from "../../utils/archetypeModifier";
 import type { AuditEvent } from "../../utils/auditLogger";
 import { formatFixed } from "../../utils/formatters";
 import {
@@ -20,12 +22,13 @@ import {
   quantityRow,
   table,
 } from "./lineageModel";
-import type { LineageStep } from "./lineageModel";
+import { field, numberField } from "./energySteps";
+import type { LineageStep, LineageValue, Quantity } from "./lineageModel";
 
 const MONTHS_PER_YEAR = 12;
 
 const PACKAGES_CAPTION =
-  "Targets each package sets. A dash means the package leaves that part as it is.";
+  "The building today next to the values each package sets. A dash means the package leaves that part as it is.";
 const ANNUAL_COST_LABEL = "Annual space heating and cooling cost";
 const RENOVATION_COST_LABEL = "Renovation cost";
 const YEARLY_SAVINGS_LABEL = "Yearly savings";
@@ -75,37 +78,69 @@ export function perScenario<E extends keyof AuditPayloads>(
   return scenarios.map((s) => latest(s.events, name));
 }
 
-export function packagesStep(scenarios: ScenarioEvents[]): LineageStep | null {
+export function packagesStep(
+  scenarios: ScenarioEvents[],
+  events: AuditEvent[],
+): LineageStep | null {
   const params = perScenario(scenarios, "renovation.ecm.params").map(
     (p) => p?.ecmParams,
   );
+  const details = latest(events, "energy.archetype.details");
+  const baseline =
+    details &&
+    envelopeElementsFromBui(details.modifiedBui ?? details.catalogueBui);
+  /** Package values per column; the baseline cell is filled only when a package sets the row. */
+  const row = (
+    label: string,
+    quantity: Quantity,
+    baselineValue: LineageValue,
+    packageValue: (p: ECMApplicationParams) => LineageValue,
+  ) => {
+    const values = params.map((p) => p && packageValue(p));
+    const isSet = values.some((value) => value !== undefined);
+    return quantityRow(
+      label,
+      quantity,
+      scenarios.map((s, i) =>
+        s.isBaseline && isSet ? baselineValue : values[i],
+      ),
+    );
+  };
   const step = table(
     scenarios.map((s) => s.label),
     [
-      quantityRow(
-        "Wall U target",
+      row(
+        "Wall U-value",
         QUANTITY.uValue,
-        params.map((p) => p?.u_wall),
+        baseline?.wall.uValue,
+        (p) => p.u_wall,
       ),
-      quantityRow(
-        "Roof U target",
+      row(
+        "Roof U-value",
         QUANTITY.uValue,
-        params.map((p) => p?.u_roof),
+        baseline?.roof.uValue,
+        (p) => p.u_roof,
       ),
-      quantityRow(
-        "Ground floor U target",
+      row(
+        "Ground floor U-value",
         QUANTITY.uValue,
-        params.map((p) => p?.u_slab),
+        baseline?.floor.uValue,
+        (p) => p.u_slab,
       ),
-      quantityRow(
-        "Window U target",
+      row(
+        "Window U-value",
         QUANTITY.uValue,
-        params.map((p) => p?.u_window),
+        baseline?.window.uValue,
+        (p) => p.u_window,
       ),
-      quantityRow(
-        "Heat pump COP",
+      row(
+        "Heating generation η / COP",
         QUANTITY.ratio,
-        params.map((p) => p?.heat_pump_cop),
+        numberField(
+          field(details?.uni11300Config, "heating_params"),
+          "eta_generation",
+        ),
+        (p) => p.heat_pump_cop,
       ),
       {
         label: "Condensing boiler",

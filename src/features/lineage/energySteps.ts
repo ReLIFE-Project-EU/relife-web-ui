@@ -68,13 +68,13 @@ const MODIFICATION_LABELS: Record<keyof BuildingModifications, string> = {
 /** Profile: the building as it is; packages: one column per renovation package. */
 export type EnergyStepContext = "profile" | "packages";
 
-function field(source: unknown, key: string): unknown {
+export function field(source: unknown, key: string): unknown {
   return typeof source === "object" && source !== null
     ? (source as Record<string, unknown>)[key]
     : undefined;
 }
 
-function numberField(source: unknown, key: string): number | undefined {
+export function numberField(source: unknown, key: string): number | undefined {
   const value = field(source, key);
   return typeof value === "number" ? value : undefined;
 }

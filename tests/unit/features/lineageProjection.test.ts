@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { projectLineage } from "../../../src/features/lineage/projectLineage";
+import type { BuildingPayload } from "../../../src/types/archetype";
 import type { AuditPayloads } from "../../../src/types/auditEvents";
+import type { ECMApplicationParams } from "../../../src/types/forecasting";
 import type { AuditEvent } from "../../../src/utils/auditLogger";
 
 function event<E extends keyof AuditPayloads>(
@@ -92,5 +94,71 @@ describe("projectLineage", () => {
       (step) => step.title === "Simulated building",
     );
     expect(simulated?.tables[0].columns).toEqual(["Current Status", "Windows"]);
+  });
+
+  // The baseline column reads the simulated building, only for parts a package changes.
+  test("packages table sets today's values next to each package's", () => {
+    const bui = (wallU: number) =>
+      ({
+        building_surface: [
+          {
+            name: "Wall",
+            type: "opaque",
+            area: 40,
+            u_value: wallU,
+            sky_view_factor: 0.5,
+            orientation: { azimuth: 0, tilt: 90 },
+          },
+          {
+            name: "Roof",
+            type: "opaque",
+            area: 50,
+            u_value: 1.1,
+            sky_view_factor: 1,
+            orientation: { azimuth: 0, tilt: 0 },
+          },
+        ],
+      }) as BuildingPayload;
+
+    const { renovation } = projectLineage([
+      event("energy.archetype.details", {
+        catalogueBui: bui(1.5),
+        modifiedBui: bui(0.9),
+        uni11300Config: { heating_params: { eta_generation: 0.85 } },
+        simulationLocation: { lat: 0, lng: 0, source: "catalogue" },
+      }),
+      event("renovation.evaluate.start", { packageIds: ["package"] }),
+      event(
+        "renovation.scenario.start",
+        { packageLabel: "Current status", measureIds: [] },
+        "current",
+      ),
+      event(
+        "renovation.scenario.start",
+        {
+          packageLabel: "Package",
+          measureIds: ["wall-insulation", "air-water-heat-pump"],
+        },
+        "package",
+      ),
+      event(
+        "renovation.ecm.params",
+        {
+          ecmParams: {
+            u_wall: 0.25,
+            use_heat_pump: true,
+            heat_pump_cop: 3.2,
+          } as ECMApplicationParams,
+        },
+        "package",
+      ),
+    ]);
+
+    // Wall and heat generation, each as [today, package]; no roof row.
+    const [packages] = renovation;
+    expect(packages.tables[0].rows.map((row) => row.values)).toEqual([
+      [0.9, 0.25],
+      [0.85, 3.2],
+    ]);
   });
 });

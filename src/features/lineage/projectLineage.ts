@@ -43,7 +43,7 @@ export function projectLineage(events: AuditEvent[]): BuildingLineage {
       profile ? scaledStep([], [profile], "profile") : null,
     ]),
     renovation: compact([
-      packagesStep(scenarios),
+      packagesStep(scenarios, events),
       hasRenovationEnergy
         ? simulatedStep(labels, renovationEnergy, "packages")
         : null,
