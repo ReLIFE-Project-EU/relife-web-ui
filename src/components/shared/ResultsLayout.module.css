@@ -34,19 +34,6 @@
   font-size: var(--mantine-font-size-sm);
   font-weight: 600;
 }
-.recoRank {
-  background: var(--mantine-color-relife-0);
-  border: 1px solid var(--mantine-color-relife-2);
-  color: var(--mantine-color-relife-7);
-  font-weight: 700;
-  font-size: var(--mantine-font-size-xs);
-  min-width: 28px;
-  padding: 3px 8px;
-  border-radius: var(--mantine-radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 .recoBandTitle {
   flex: 1;
 }
@@ -128,10 +115,7 @@
   justify-content: center;
 }
 .rankItem.sel .rankNum {
-  color: var(--mantine-color-relife-7);
-}
-.rankCrown {
-  color: var(--mantine-color-relife-8);
+  color: var(--mantine-color-gray-9);
 }
 .rankName {
   font-weight: 600;
@@ -205,9 +189,6 @@
   height: 2px;
   background: var(--mantine-color-body);
 }
-.tab .tabCrown {
-  color: var(--mantine-color-relife-8);
-}
 .deep {
   border-top-left-radius: 0;
   border-top-right-radius: var(--mantine-radius-md);
@@ -266,10 +247,8 @@
   border-spacing: 0;
 }
 .table thead th {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
   color: var(--mantine-color-gray-7);
   text-align: right;
   padding: 8px 10px;

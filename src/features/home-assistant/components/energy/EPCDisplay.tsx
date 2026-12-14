@@ -9,7 +9,7 @@ import { formatEnergyPerYear } from "../../utils/formatters";
 import {
   ConceptMetricCard,
   ReferenceAdjustedComparisonCard,
-  SimulationLocationBadges,
+  SimulationLocationLabels,
 } from "../shared";
 
 export function EPCDisplay() {
@@ -30,7 +30,7 @@ export function EPCDisplay() {
         <Stack gap="lg">
           <Group justify="space-between" align="center" gap="sm">
             <Title order={3}>Energy overview</Title>
-            <SimulationLocationBadges
+            <SimulationLocationLabels
               location={estimation.simulationLocation}
             />
           </Group>

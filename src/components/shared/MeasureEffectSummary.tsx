@@ -57,11 +57,9 @@ function EffectRow({ statement }: { statement: MeasureEffectStatement }) {
     <Group gap={6} wrap="nowrap" align="flex-start">
       <Box
         component="span"
-        c={`${style.color}.6`}
-        bg={`${style.color}.0`}
+        c={`${style.color}.8`}
         style={{
           alignItems: "center",
-          borderRadius: "50%",
           display: "inline-flex",
           flexShrink: 0,
           height: 16,
@@ -69,7 +67,7 @@ function EffectRow({ statement }: { statement: MeasureEffectStatement }) {
           width: 16,
         }}
       >
-        <Icon size={11} />
+        <Icon size={14} />
       </Box>
       <Text span size="xs" c="dimmed" lh={1.35}>
         {statement.label}

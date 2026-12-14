@@ -108,7 +108,7 @@ function ModalContent({
       <Stack gap="md">
         {categorizedMeasures.map(({ cat, measures }) => (
           <Box key={cat.id}>
-            <Title order={5} tt="uppercase" c="dimmed" size="sm" mb="xs">
+            <Title order={5} fw={600} size="sm" mb="xs">
               {cat.label}
             </Title>
             <Stack gap="xs">

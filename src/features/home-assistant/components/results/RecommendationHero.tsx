@@ -8,9 +8,7 @@ import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import { Alert, Group, Loader, Skeleton, Text } from "@mantine/core";
 import {
   IconAlertCircle,
-  IconAward,
   IconCoin,
-  IconCrown,
   IconHeartbeat,
   IconInfoCircle,
   IconLeaf,
@@ -82,15 +80,14 @@ export function RecommendationHero({
     personas.find((p) => p.id === selectedPersona)?.name ?? "your priorities";
   const updating =
     status.kind === "loading" || (status.kind === "ready" && status.stale);
-  const scoreById = new Map(
-    (rankingOf(status) ?? []).map((entry) => [entry.scenarioId, entry.score]),
+  const rankingById = new Map(
+    (rankingOf(status) ?? []).map((entry) => [entry.scenarioId, entry]),
   );
 
   return (
     <div className={shared.hero}>
       <section className={shared.recoCard} aria-label="Recommended package">
         <div className={shared.recoBand}>
-          <span className={shared.recoRank}>#1</span>
           <span className={shared.recoBandTitle}>
             {status.kind === "failed" || status.kind === "cannot-rank" ? (
               "Recommendation unavailable"
@@ -103,7 +100,6 @@ export function RecommendationHero({
           </span>
           {status.kind === "ready" || status.kind === "loading" ? (
             <span className={shared.recoBandScore}>
-              <IconAward size={16} />
               {updating ? "Ranking…" : "Best overall fit"}
             </span>
           ) : null}
@@ -174,9 +170,9 @@ export function RecommendationHero({
             <ul
               className={`${shared.rankList} ${status.stale ? classes.stale : ""}`}
             >
-              {rankedScenarios.map((scenario, idx) => {
+              {rankedScenarios.map((scenario) => {
                 const isSel = scenario.id === selectedScenarioId;
-                const score = scoreById.get(scenario.id);
+                const entry = rankingById.get(scenario.id);
                 return (
                   <li key={scenario.id}>
                     <button
@@ -186,17 +182,11 @@ export function RecommendationHero({
                       aria-pressed={isSel}
                     >
                       <span className={shared.rankNum}>
-                        {score === undefined ? (
-                          "—"
-                        ) : idx === 0 ? (
-                          <IconCrown size={16} className={shared.rankCrown} />
-                        ) : (
-                          idx + 1
-                        )}
+                        {entry?.rank ?? "—"}
                       </span>
                       <ColorDot color={getScenarioColor(scenario.id)} />
                       <span className={shared.rankName}>{scenario.label}</span>
-                      {score === undefined ? (
+                      {!entry ? (
                         <Text size="xs" c="dimmed" component="span">
                           Not ranked
                         </Text>
@@ -204,7 +194,7 @@ export function RecommendationHero({
                         <span className={shared.rankScore}>
                           <ScoreBar
                             color={getScenarioColor(scenario.id)}
-                            pct={score * 100}
+                            pct={entry.score * 100}
                           />
                         </span>
                       )}
@@ -278,11 +268,18 @@ function RecommendationBody({
       <div>
         <Group gap="xs" mb={6}>
           <ColorDot color={getScenarioColor(winner.id)} size={12} />
-          <Text size="xs" c="dimmed" fw={500}>
+          <Text size="sm" fw={500}>
             {formatCount(winner.measures.length, "measure")}
-            {winnerResult?.capitalExpenditure !== undefined
-              ? ` · ${formatCurrency(winnerResult.capitalExpenditure)} investment`
-              : null}
+            {winnerResult?.capitalExpenditure !== undefined && (
+              <>
+                {" "}
+                ·{" "}
+                <strong>
+                  {formatCurrency(winnerResult.capitalExpenditure)}
+                </strong>{" "}
+                investment
+              </>
+            )}
           </Text>
         </Group>
         <Text component="h2" fz={26} fw={700} lh={1.15} m={0}>

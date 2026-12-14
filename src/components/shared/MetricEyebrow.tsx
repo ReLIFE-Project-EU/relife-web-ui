@@ -1,5 +1,5 @@
 /**
- * Small uppercase qualifier rendered above a label.
+ * Small qualifier rendered above a label.
  *
  * Shared so the portfolio strip, the metric cards and the results group
  * headings cannot drift apart: the treatment is one line of spec repeated in
@@ -22,11 +22,9 @@ export function MetricEyebrow({ children, ta }: MetricEyebrowProps) {
       // and other Text nodes, where a nested <p> is invalid HTML.
       component="div"
       ta={ta}
-      size="10px"
-      fw={700}
+      size="xs"
+      fw={500}
       c="dimmed"
-      tt="uppercase"
-      style={{ letterSpacing: "0.06em" }}
     >
       {children}
     </Text>

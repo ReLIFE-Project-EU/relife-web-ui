@@ -1,4 +1,4 @@
-import { ActionIcon, Code, Group, Text } from "@mantine/core";
+import { ActionIcon, Group, Text } from "@mantine/core";
 import { IconInfoCircle, IconX } from "@tabler/icons-react";
 
 const FALLBACK_SHA = "unknown";
@@ -33,20 +33,24 @@ export const DevelopmentVersionNotice = ({
   return (
     <Group
       h={32}
-      px="md"
+      px={{ base: "xs", sm: "md" }}
+      gap="xs"
       justify="space-between"
       wrap="nowrap"
       bg="yellow.1"
       c="dark.8"
     >
-      <Group gap="xs" wrap="nowrap">
-        <IconInfoCircle size={14} />
+      <Group gap="xs" wrap="nowrap" miw={0}>
+        <IconInfoCircle size={14} style={{ flexShrink: 0 }} />
         <Text size="xs" truncate>
           The ReLIFE Platform is currently in early development.
           <Text span inherit visibleFrom="sm">
             {" "}
-            Version <Code>{versionInfo.version}</Code> •{" "}
-            <Code>{versionInfo.sha}</Code> • Commit date {versionInfo.date}
+            Version {versionInfo.version} • {versionInfo.sha}
+            <Text span inherit visibleFrom="md">
+              {" "}
+              • Commit date {versionInfo.date}
+            </Text>
           </Text>
         </Text>
       </Group>

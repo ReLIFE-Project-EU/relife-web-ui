@@ -9,7 +9,7 @@
 import { Badge, Text } from "@mantine/core";
 import { useMemo } from "react";
 import {
-  FundingPills,
+  FundingSummary,
   SummaryStrip,
   SummaryStripCell,
 } from "../../../components/shared";
@@ -106,7 +106,7 @@ export function PortfolioSummaryStrip({ state }: PortfolioSummaryStripProps) {
         </Text>
       </SummaryStripCell>
       <SummaryStripCell label="Financing">
-        <FundingPills funding={state.funding} />
+        <FundingSummary funding={state.funding} />
       </SummaryStripCell>
       {!state.isEvaluating && (
         <SummaryStripCell label="Status">

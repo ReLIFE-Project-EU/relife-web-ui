@@ -1,9 +1,3 @@
-/**
- * ScenarioTabs — top-of-deep-dive tab strip. One tab per renovation
- * scenario; the winner gets a crown badge.
- */
-
-import { IconCrown } from "@tabler/icons-react";
 import type { RenovationScenario, ScenarioId } from "../../context/types";
 import { getScenarioColor } from "../../utils/colorUtils";
 import shared from "../../../../components/shared/ResultsLayout.module.css";
@@ -37,10 +31,10 @@ export function ScenarioTabs({
             onClick={() => onSelectScenario(scenario.id)}
           >
             <ColorDot color={getScenarioColor(scenario.id)} />
-            <span>{scenario.label}</span>
-            {scenario.id === winnerId ? (
-              <IconCrown size={14} className={shared.tabCrown} />
-            ) : null}
+            <span>
+              {scenario.label}
+              {scenario.id === winnerId ? " #1" : ""}
+            </span>
           </button>
         );
       })}

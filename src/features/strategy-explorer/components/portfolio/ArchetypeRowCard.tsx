@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   ActionIcon,
-  Badge,
   Box,
   Card,
   Grid,
@@ -78,8 +77,7 @@ export function ArchetypeRowCard({
           <Group gap="sm" align="center" wrap="nowrap" style={{ minWidth: 0 }}>
             <ThemeIcon
               size="lg"
-              radius="md"
-              variant="light"
+              variant="transparent"
               color={isComplete ? "relife.7" : "gray"}
             >
               <IconBuildingCommunity size={18} />
@@ -101,9 +99,9 @@ export function ArchetypeRowCard({
 
           <Group gap="xs" wrap="nowrap">
             {isComplete ? (
-              <Badge variant="light" color="relife.7" visibleFrom="sm">
+              <Text c="dimmed" size="sm" visibleFrom="sm">
                 {formatArchetypeCategoryLabel(selectedArchetype.category)}
-              </Badge>
+              </Text>
             ) : null}
             <Tooltip label="Remove archetype" disabled={!canRemove}>
               <ActionIcon

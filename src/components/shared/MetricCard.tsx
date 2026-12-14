@@ -1,6 +1,6 @@
 /**
  * MetricCard Component
- * Displays a metric with label and value in a styled card.
+ * Displays one metric in a comparison grid.
  *
  * Label, value and footer sit on three rows shared with the parent grid, so
  * cards in one row line up their values whatever the label heights.
@@ -26,7 +26,7 @@ interface MetricCardProps {
   valueColor?: MantineColor;
   /** Optional variant for different visual styles */
   variant?: "default" | "highlight";
-  /** Qualifier shown as an uppercase eyebrow above the label */
+  /** Qualifier above the label */
   prefix?: string;
   /** Detail under the value: a comparison, a range or a hint */
   footer?: ReactNode;
@@ -41,18 +41,16 @@ export function MetricCard({
   prefix,
   footer,
 }: MetricCardProps) {
-  const backgroundColor =
-    variant === "highlight"
-      ? "var(--mantine-color-blue-0)"
-      : "var(--mantine-color-gray-0)";
-
   return (
     <Box
-      p="md"
+      pt="sm"
+      pb="xs"
       mih={METRIC_CARD_MIN_HEIGHT}
       style={{
-        backgroundColor,
-        borderRadius: "var(--mantine-radius-md)",
+        borderTop:
+          variant === "highlight"
+            ? "2px solid var(--mantine-color-blue-6)"
+            : "1px solid var(--mantine-color-gray-3)",
         display: "grid",
         gridTemplateRows: "subgrid",
         gridRow: `span ${CARD_ROWS}`,
@@ -73,7 +71,7 @@ export function MetricCard({
       <Text
         component="div"
         fz={20}
-        fw={600}
+        fw={700}
         c={valueColor}
         style={{ fontVariantNumeric: "tabular-nums" }}
       >

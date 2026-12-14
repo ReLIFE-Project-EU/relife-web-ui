@@ -300,7 +300,7 @@ export function ResultsStep() {
           <Accordion.Item value={PACKAGE_DETAILS}>
             <Accordion.Control
               icon={
-                <ThemeIcon color="gray" variant="light" size="sm">
+                <ThemeIcon color="gray" variant="transparent" size="sm">
                   <IconLayoutGrid size={16} />
                 </ThemeIcon>
               }

@@ -1,133 +1,112 @@
 import {
-  Badge,
+  Anchor,
   Box,
-  Button,
   Card,
   Container,
   Group,
   SimpleGrid,
   Stack,
   Text,
-  ThemeIcon,
   Title,
-  rem,
 } from "@mantine/core";
-import { IconArrowRight } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { RELIFE_TOOLS } from "../constants/tools";
+import classes from "./Home.module.css";
 
 export const Home = () => {
   return (
-    <Box pb={80}>
-      {/* Hero Section */}
-      <Box
-        bg="var(--mantine-color-gray-0)"
-        py={{ base: 40, md: 56 }}
-        ml="lg"
-        mr="lg"
-        style={{ borderRadius: "2rem" }}
+    <Container size="lg" pb="xl" c="gray.9">
+      <SimpleGrid
+        cols={{ base: 1, sm: 2 }}
+        spacing={0}
+        className={classes.hero}
       >
-        <Container size="lg">
-          <Stack align="center" gap="xl" ta="center">
-            <Box>
-              <Text
-                c="relife.7"
-                fw={700}
-                tt="uppercase"
-                mb="sm"
-                style={{ fontSize: rem(14), letterSpacing: rem(1) }}
-              >
-                ReLIFE Platform
-              </Text>
-              <Title
-                order={1}
-                fz={{ base: 36, sm: 48, md: 60 }}
-                fw={900}
-                lh={1.1}
-              >
-                Compare building{" "}
-                <Text component="span" c="relife.6" inherit>
-                  renovation options
-                </Text>
-              </Title>
-            </Box>
-
-            <Group justify="center" gap="md">
-              <Button
-                variant="default"
-                size="lg"
-                component="a"
-                href="https://relife-project.eu/"
-                target="_blank"
-              >
-                About ReLIFE
-              </Button>
-            </Group>
-          </Stack>
-        </Container>
-      </Box>
-
-      {/* Tool Selection Section */}
-      <Container size="lg" mt={-40}>
-        <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xl">
-          {RELIFE_TOOLS.map((tool) => (
-            <Card
-              key={tool.title}
-              component={Link}
-              to={tool.link}
-              aria-label={tool.title}
-              padding="xl"
-              radius="lg"
-              withBorder
-              shadow="sm"
-              style={{
-                transition: "transform 0.2s ease, box-shadow 0.2s ease",
-                cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                color: "inherit",
-                textDecoration: "none",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateY(-5px)";
-                e.currentTarget.style.boxShadow = "var(--mantine-shadow-md)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "none";
-                e.currentTarget.style.boxShadow = "var(--mantine-shadow-sm)";
-              }}
+        <Stack
+          align="flex-start"
+          gap="sm"
+          px={{ base: "lg", sm: 24, lg: 40 }}
+          py={{ base: "lg", sm: 48 }}
+        >
+          <Box>
+            <Text c="teal.9" fw={600} fz={15} mb={8}>
+              ReLIFE Platform
+            </Text>
+            <Title
+              order={1}
+              fz={{ base: "clamp(1.5rem, 7.5vw, 1.875rem)", sm: 36, lg: 40 }}
+              fw={700}
+              lh={1.15}
+              style={{ letterSpacing: "-0.02em", textWrap: "balance" }}
+              maw="18ch"
             >
-              <ThemeIcon
-                size={60}
-                radius="md"
-                variant="light"
-                color={tool.color}
-                mb="md"
-              >
-                <tool.icon size={32} stroke={1.5} />
-              </ThemeIcon>
-              <Badge color={tool.color} variant="light" mb="sm">
+              Compare building renovation options
+            </Title>
+          </Box>
+          <Anchor
+            href="https://relife-project.eu/"
+            target="_blank"
+            rel="noopener noreferrer"
+            c="gray.9"
+            fz={15}
+            fw={500}
+            py={4}
+            underline="always"
+          >
+            About ReLIFE
+          </Anchor>
+        </Stack>
+        <Box className={classes.photo} />
+      </SimpleGrid>
+
+      <SimpleGrid
+        cols={{ base: 1, md: 3 }}
+        mt={{ base: "md", sm: 24 }}
+        spacing={{ base: "md", sm: "lg" }}
+      >
+        {RELIFE_TOOLS.map((tool) => (
+          <Card
+            key={tool.link}
+            component={Link}
+            to={tool.link}
+            aria-label={tool.title}
+            p={{ base: "md", sm: 24 }}
+            withBorder
+            className={classes.tool}
+            style={{ "--tool-accent": `var(--mantine-color-${tool.color}-8)` }}
+          >
+            <Group gap="sm" wrap="nowrap">
+              <tool.icon
+                size={28}
+                stroke={1.5}
+                color="var(--tool-accent)"
+                style={{ flexShrink: 0 }}
+              />
+              <Text c="dimmed" size="sm" fw={500}>
                 {tool.audience}
-              </Badge>
-              <Title order={3} mb="sm">
-                {tool.title}
-              </Title>
-              <Text c="dimmed" mb="xl" style={{ flex: 1 }}>
-                {tool.description}
               </Text>
-              <Group mt="auto">
-                <Text c={tool.color} fw={600} size="sm">
-                  View tool
-                </Text>
-                <IconArrowRight
-                  size={16}
-                  color={`var(--mantine-color-${tool.color}-6)`}
-                />
-              </Group>
-            </Card>
-          ))}
-        </SimpleGrid>
-      </Container>
-    </Box>
+            </Group>
+            <Title
+              order={2}
+              fz={{ base: 20, sm: 21 }}
+              mt={{ base: "sm", sm: 24 }}
+              mb={8}
+              lh={1.22}
+            >
+              {tool.title}
+            </Title>
+            <Text
+              c="dimmed"
+              fz={{ base: 15, sm: 16 }}
+              mb={{ base: "md", sm: 28 }}
+            >
+              {tool.description}
+            </Text>
+            <Text mt="auto" fw={600} fz={15} className={classes.action}>
+              View tool
+            </Text>
+          </Card>
+        ))}
+      </SimpleGrid>
+    </Container>
   );
 };

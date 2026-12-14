@@ -1,11 +1,11 @@
-import { AppShell, NavLink, ScrollArea, Text, ThemeIcon } from "@mantine/core";
+import { AppShell, NavLink, ScrollArea, Text } from "@mantine/core";
 import {
   IconBook,
   IconExternalLink,
   IconHome,
   IconMessageCircle,
 } from "@tabler/icons-react";
-import type { ComponentType, MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { RELIFE_TOOLS } from "../constants/tools";
 import { useGlobalLoadingState } from "../contexts/global-loading";
@@ -21,22 +21,15 @@ const RESOURCES = [
   { label: "Feedback", icon: IconMessageCircle, href: FEEDBACK_FORM_URL },
 ];
 
-const navLinkClassNames = { root: classes.link, label: classes.label };
-
-const NavIcon = ({
-  icon: Icon,
-  color,
-}: {
-  icon: ComponentType<{ size?: number }>;
-  color?: string;
-}) => (
-  <ThemeIcon variant="light" color={color} size={30}>
-    <Icon size={18} />
-  </ThemeIcon>
-);
+const navLinkClassNames = {
+  root: classes.link,
+  label: classes.label,
+  description: classes.description,
+  section: classes.section,
+};
 
 const SectionLabel = ({ children }: { children: string }) => (
-  <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" mt="lg" mb="xs">
+  <Text size="sm" fw={600} c="dimmed" px="sm" mt="lg" mb="xs">
     {children}
   </Text>
 );
@@ -63,7 +56,7 @@ export const LayoutNavbar = () => {
           label="Home"
           active={pathname === "/"}
           classNames={navLinkClassNames}
-          leftSection={<NavIcon icon={IconHome} />}
+          leftSection={<IconHome size={18} />}
         />
 
         <SectionLabel>Tools</SectionLabel>
@@ -80,7 +73,7 @@ export const LayoutNavbar = () => {
               pathname === tool.link || pathname.startsWith(`${tool.link}/`)
             }
             classNames={navLinkClassNames}
-            leftSection={<NavIcon icon={tool.icon} color={tool.color} />}
+            leftSection={<tool.icon size={18} />}
           />
         ))}
 
@@ -94,7 +87,7 @@ export const LayoutNavbar = () => {
             rel="noopener noreferrer"
             label={resource.label}
             classNames={navLinkClassNames}
-            leftSection={<NavIcon icon={resource.icon} color="gray" />}
+            leftSection={<resource.icon size={18} />}
             rightSection={
               <IconExternalLink size={14} color="var(--mantine-color-dimmed)" />
             }

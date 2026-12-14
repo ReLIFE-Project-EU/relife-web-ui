@@ -57,7 +57,7 @@ export function SelectionSummaryPanel({
     >
       <Group justify="space-between" align="center" mb="sm">
         <Group gap="xs" align="center">
-          <ThemeIcon size="sm" radius="xl" color="relife" variant="light">
+          <ThemeIcon size="sm" color="relife.7" variant="transparent">
             <IconClipboardCheck size={14} />
           </ThemeIcon>
           <Title order={5} fw={600}>

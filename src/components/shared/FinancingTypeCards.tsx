@@ -74,7 +74,7 @@ export function FinancingTypeCards({
         <Card withBorder radius="md" p="md" bg="blue.0">
           <Stack gap="md">
             <Group gap="sm" align="flex-start">
-              <ThemeIcon color="blue" variant="light" size="lg" radius="xl">
+              <ThemeIcon color="blue" variant="transparent" size="sm">
                 <IconPigMoney size={16} />
               </ThemeIcon>
               <div>

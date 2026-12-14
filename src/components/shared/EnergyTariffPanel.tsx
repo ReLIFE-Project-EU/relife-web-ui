@@ -114,7 +114,7 @@ function EnergyTariffForm({
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
           <Group gap="sm" align="center">
-            <ThemeIcon color="blue" variant="light" size="lg" radius="md">
+            <ThemeIcon color="blue" variant="transparent" size="sm">
               <IconBolt size={18} />
             </ThemeIcon>
             <Title order={4}>Energy prices</Title>

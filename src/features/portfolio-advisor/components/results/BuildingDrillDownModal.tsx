@@ -33,7 +33,7 @@ import { ErrorAlert } from "../../../../components/shared/ErrorAlert";
 import { MeasureCostTable } from "../../../../components/shared/MeasureCostTable";
 import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
 import { ReadingText } from "../../../../components/shared/ReadingText";
-import { SimulationLocationBadges } from "../../../../components/shared/SimulationLocationBadges";
+import { SimulationLocationLabels } from "../../../../components/shared/SimulationLocationLabels";
 import { readMetric } from "../../../../services/appraisalReadout";
 import {
   appraisedFigures,
@@ -228,7 +228,7 @@ export function BuildingDrillDownModal({
                 · {formatNumber(building.floorArea)} m²
               </Text>
               {result?.estimation && (
-                <SimulationLocationBadges
+                <SimulationLocationLabels
                   location={result.estimation.simulationLocation}
                   size="xs"
                 />

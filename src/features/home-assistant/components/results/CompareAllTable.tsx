@@ -5,7 +5,6 @@
  */
 
 import { Group, Table, Text, UnstyledButton } from "@mantine/core";
-import { IconCrown } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { ConceptLabel } from "../../../../components/shared/ConceptLabel";
 import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
@@ -226,10 +225,8 @@ export function CompareAllTable({
                   <Group gap="xs" wrap="nowrap" align="flex-start">
                     <ColorDot color={getScenarioColor(scenario.id)} />
                     <span>
-                      {scenario.label}{" "}
-                      {scenario.id === winnerId ? (
-                        <IconCrown size={14} className={classes.crown} />
-                      ) : null}
+                      {scenario.label}
+                      {scenario.id === winnerId ? " #1" : ""}
                     </span>
                   </Group>
                 </UnstyledButton>

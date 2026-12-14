@@ -9,7 +9,6 @@ import {
   Skeleton,
   Stack,
   Text,
-  ThemeIcon,
 } from "@mantine/core";
 import {
   IconRuler,
@@ -18,6 +17,7 @@ import {
   IconWindow,
 } from "@tabler/icons-react";
 import { isApartmentLikeCategory } from "../../../../constants/buildingFormOptions";
+import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
 import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import { MIN_APARTMENT_FLOOR_AREA } from "../../../../services/estimationValidation";
 import type { ArchetypeDetails } from "../../../../types/archetype";
@@ -96,13 +96,7 @@ export function ArchetypeDetailsPanel({
           </>
         ) : null}
 
-        <Text
-          size="10px"
-          c="dimmed"
-          tt="uppercase"
-          fw={700}
-          style={{ letterSpacing: "0.06em" }}
-        >
+        <Text size="sm" fw={600}>
           Characteristics
         </Text>
 
@@ -176,27 +170,16 @@ function ArchetypeMetric({
   value: string;
 }) {
   return (
-    <Box
-      p="xs"
-      bg="white"
-      style={{
-        border: "1px solid var(--mantine-color-gray-2)",
-        borderRadius: "var(--mantine-radius-sm)",
-      }}
-    >
-      <Group gap="xs" wrap="nowrap" align="flex-start">
-        <ThemeIcon size="sm" variant="light" color="gray">
-          {icon}
-        </ThemeIcon>
-        <Box style={{ minWidth: 0 }}>
-          <Text size="10px" c="dimmed" tt="uppercase" fw={700}>
-            {label}
-          </Text>
-          <Text size="sm" fw={600}>
-            {value}
-          </Text>
-        </Box>
-      </Group>
-    </Box>
+    <Group gap="xs" wrap="nowrap" align="flex-start">
+      <Box c="dimmed" mt={2}>
+        {icon}
+      </Box>
+      <Box style={{ minWidth: 0 }}>
+        <MetricEyebrow>{label}</MetricEyebrow>
+        <Text size="sm" fw={600} style={{ fontVariantNumeric: "tabular-nums" }}>
+          {value}
+        </Text>
+      </Box>
+    </Group>
   );
 }

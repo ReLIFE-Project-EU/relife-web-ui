@@ -2,7 +2,6 @@ import {
   ActionIcon,
   AppShell,
   Avatar,
-  Badge,
   Burger,
   Button,
   Group,
@@ -78,20 +77,11 @@ export const LayoutHeader = ({
         </Group>
 
         <Group gap="sm">
-          <Badge
-            variant="light"
-            color="relife"
-            visibleFrom="sm"
-            ff="monospace"
-            styles={{
-              label: {
-                textTransform: "none",
-                color: "var(--mantine-color-relife-1)",
-              },
-            }}
-          >
-            {`v${__APP_VERSION__ || "0.0.0"}`}
-          </Badge>
+          {!showNotice && (
+            <Text size="xs" visibleFrom="sm">
+              {`v${__APP_VERSION__ || "0.0.0"}`}
+            </Text>
+          )}
           <ServiceStatus autoRefresh={SERVICE_HEALTH_REFRESH_MS} />
 
           {!sessionLoading && (
@@ -146,6 +136,7 @@ export const LayoutHeader = ({
                   <Button
                     disabled={isLoading}
                     variant="white"
+                    color="gray.9"
                     size="sm"
                     onClick={handleLogin}
                     leftSection={<IconLogin size={20} stroke={1.5} />}
@@ -156,6 +147,7 @@ export const LayoutHeader = ({
                   <ActionIcon
                     disabled={isLoading}
                     variant="white"
+                    color="gray.9"
                     size="lg"
                     onClick={handleLogin}
                     hiddenFrom="sm"

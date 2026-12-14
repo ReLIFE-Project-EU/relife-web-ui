@@ -35,7 +35,7 @@ export function RenovationMeasureGrid({
     <Stack gap="lg">
       {categories.map((category) => (
         <Box key={category.id}>
-          <Title order={5} tt="uppercase" c="dimmed" size="sm" mb="sm">
+          <Title order={5} fw={600} size="sm" mb="sm">
             {category.label}
           </Title>
           <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">

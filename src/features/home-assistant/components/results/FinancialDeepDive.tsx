@@ -1,6 +1,6 @@
 /**
  * FinancialDeepDive — right column of the HRA deep-dive panel.
- * Shows funding pills, the four headline financial metrics, the success
+ * Shows the funding summary, the four headline financial metrics, the success
  * probability gauge, and a row of secondary IRR / ROI / DPP indicators.
  */
 
@@ -9,7 +9,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import {
   ConceptExplainer,
   ConceptMetricCard,
-  FundingPills,
+  FundingSummary,
   RangeIndicator,
   ReadingText,
 } from "../../../../components/shared";
@@ -54,7 +54,7 @@ export function FinancialDeepDive({
     <div>
       <h3 className={shared.deepHeading}>Financials</h3>
 
-      <FundingPills funding={funding} />
+      <FundingSummary funding={funding} />
 
       {!result ? (
         <div className={`${classes.empty} ${classes.block}`}>

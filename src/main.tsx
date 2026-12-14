@@ -11,7 +11,14 @@ import { GlobalLoadingProvider } from "./contexts/global-loading";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <MantineProvider theme={theme}>
+      <MantineProvider
+        theme={theme}
+        cssVariablesResolver={() => ({
+          variables: {},
+          light: { "--mantine-color-dimmed": "var(--mantine-color-gray-7)" },
+          dark: {},
+        })}
+      >
         <GlobalLoadingProvider>
           <App />
         </GlobalLoadingProvider>

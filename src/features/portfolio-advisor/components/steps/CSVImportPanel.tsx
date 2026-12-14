@@ -192,7 +192,7 @@ export function CSVImportPanel({
               wrap="wrap"
             >
               <Group gap="sm" wrap="nowrap" style={{ flex: 1 }}>
-                <ThemeIcon variant="light" color="teal" radius="md">
+                <ThemeIcon variant="transparent" color="teal">
                   <IconFolder size={16} />
                 </ThemeIcon>
                 <div>

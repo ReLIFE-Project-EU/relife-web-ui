@@ -9,7 +9,6 @@
  */
 
 import {
-  Badge,
   Card,
   Group,
   NumberInput,
@@ -42,7 +41,7 @@ export function SubsidyInput({
       <Stack gap="md">
         <Group justify="space-between" align="flex-start" gap="sm">
           <Group gap="sm" align="flex-start">
-            <ThemeIcon color="grape" variant="light" size="lg" radius="xl">
+            <ThemeIcon color="grape" variant="transparent" size="sm">
               <IconGift size={16} />
             </ThemeIcon>
             <div>
@@ -54,9 +53,9 @@ export function SubsidyInput({
               </Text>
             </div>
           </Group>
-          <Badge variant="light" color="gray">
+          <Text size="xs" c="dimmed">
             Optional
-          </Badge>
+          </Text>
         </Group>
 
         <SegmentedControl

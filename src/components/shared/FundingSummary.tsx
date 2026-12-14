@@ -5,17 +5,17 @@
  * Extracted from the HRA results panel so PRA can show the same summary.
  */
 
-import { Badge, Group } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { relifeConcepts } from "../../constants/relifeConcepts";
 import type { FundingOptions } from "../../types/renovation";
 import { formatCurrency, formatPercent } from "../../utils/formatters";
 
-interface FundingPillsProps {
+interface FundingSummaryProps {
   funding: FundingOptions;
 }
 
-export function FundingPills({ funding }: FundingPillsProps) {
-  const pills: string[] = [
+export function FundingSummary({ funding }: FundingSummaryProps) {
+  const parts: string[] = [
     funding.financingType === "loan"
       ? relifeConcepts["renovation-loan"].label
       : relifeConcepts["own-funds"].label,
@@ -23,18 +23,14 @@ export function FundingPills({ funding }: FundingPillsProps) {
 
   const { incentives } = funding;
   if (incentives.mode === "percentage" && incentives.upfrontPercentage > 0) {
-    pills.push(`${formatPercent(incentives.upfrontPercentage)} subsidy`);
+    parts.push(`${formatPercent(incentives.upfrontPercentage)} subsidy`);
   } else if (incentives.mode === "amount" && incentives.upfrontAmount > 0) {
-    pills.push(`${formatCurrency(incentives.upfrontAmount)} subsidy`);
+    parts.push(`${formatCurrency(incentives.upfrontAmount)} subsidy`);
   }
 
   return (
-    <Group gap={6} wrap="wrap">
-      {pills.map((pill) => (
-        <Badge key={pill} variant="light" radius="sm">
-          {pill}
-        </Badge>
-      ))}
-    </Group>
+    <Text size="sm" fw={600}>
+      {parts.join(" + ")}
+    </Text>
   );
 }

@@ -6,15 +6,11 @@
  */
 
 import { Text } from "@mantine/core";
-import {
-  IconAward,
-  IconBuildingCommunity,
-  IconCrown,
-} from "@tabler/icons-react";
+import { IconBuildingCommunity } from "@tabler/icons-react";
 import { relifeConcepts } from "../../../../constants/relifeConcepts";
 import { ConceptExplainer } from "../../../../components/shared/ConceptExplainer";
 import { ConceptMetricCard } from "../../../../components/shared/ConceptMetricCard";
-import { FundingPills } from "../../../../components/shared/FundingPills";
+import { FundingSummary } from "../../../../components/shared/FundingSummary";
 import {
   formatCount,
   formatCurrency,
@@ -59,12 +55,10 @@ export function StrategyHero({
     <div className={shared.hero}>
       <section className={shared.recoCard} aria-label="Top-ranked strategy">
         <div className={shared.recoBand}>
-          <span className={shared.recoRank}>#1</span>
           <span className={shared.recoBandTitle}>
             Top strategy: {goalDisplay.label}
           </span>
           <span className={shared.recoBandScore}>
-            <IconAward size={16} />
             Score {formatNumber(winner.score * 100)}
             <ConceptExplainer conceptId="rse-ranking-score" />
           </span>
@@ -75,19 +69,27 @@ export function StrategyHero({
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 alignItems: "center",
                 gap: 10,
                 marginBottom: 6,
               }}
             >
               <ColorDot color={PACKAGE_COLORS[winner.packageId]} size={12} />
-              <Text size="xs" c="dimmed" fw={500}>
+              <Text size="sm" fw={500}>
                 {formatCount(winnerPackage.measureIds.length, "measure")}
-                {winnerAggregate
-                  ? ` · ${formatCurrency(winnerAggregate.totalCapexEur)} gross investment`
-                  : null}
+                {winnerAggregate && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <strong>
+                      {formatCurrency(winnerAggregate.totalCapexEur)}
+                    </strong>{" "}
+                    gross investment
+                  </>
+                )}
               </Text>
-              <FundingPills
+              <FundingSummary
                 funding={result.request.financialAssumptions.funding}
               />
             </div>
@@ -173,13 +175,7 @@ export function StrategyHero({
                     className={`${shared.rankItem} ${isSel ? shared.sel : ""}`}
                     aria-pressed={isSel}
                   >
-                    <span className={shared.rankNum}>
-                      {entry.rank === 1 ? (
-                        <IconCrown size={16} className={shared.rankCrown} />
-                      ) : (
-                        entry.rank
-                      )}
-                    </span>
+                    <span className={shared.rankNum}>{entry.rank}</span>
                     <ColorDot color={PACKAGE_COLORS[entry.packageId]} />
                     <span className={shared.rankName}>
                       {RSE_PACKAGES[entry.packageId].label}

@@ -51,18 +51,15 @@ export function RenovationMeasureCard({
   return (
     <Card
       withBorder
-      radius="lg"
-      p="lg"
+      radius="md"
+      p={isSelected ? "calc(var(--mantine-spacing-md) - 1px)" : "md"}
       h="100%"
-      shadow={isSelected ? "md" : "sm"}
-      bg={isSelected ? `${categoryColor}.0` : disabled ? "gray.0" : "white"}
+      bg={disabled ? "gray.0" : "white"}
       style={{
-        borderColor: isSelected
-          ? `var(--mantine-color-${categoryColor}-5)`
-          : undefined,
+        borderColor: isSelected ? "var(--mantine-color-relife-7)" : undefined,
         borderWidth: isSelected ? 2 : 1,
         cursor: disabled ? "not-allowed" : "pointer",
-        transition: "border-color 150ms ease, box-shadow 150ms ease",
+        transition: "border-color 150ms ease",
         opacity: disabled ? 0.7 : 1,
       }}
       onClick={() => !disabled && onToggle(measure.id)}
@@ -108,6 +105,7 @@ export function RenovationMeasureCard({
         <Stack gap="xs" mt="auto">
           <Group justify="flex-end" align="center">
             <Checkbox
+              color="relife.7"
               checked={isSelected}
               onChange={() => !disabled && onToggle(measure.id)}
               label={

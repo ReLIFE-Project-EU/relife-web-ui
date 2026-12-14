@@ -1,9 +1,3 @@
-/**
- * PackageTabs — top-of-deep-dive tab strip. One tab per ranked renovation
- * package; the top-ranked package gets a crown badge.
- */
-
-import { IconCrown } from "@tabler/icons-react";
 import { RSE_PACKAGES } from "../../services/rsePackageCatalog";
 import type { RSEPackageId, RSERankingResult } from "../../types";
 import { ColorDot } from "../../../../components/shared/ResultAtoms";
@@ -35,10 +29,10 @@ export function PackageTabs({
             onClick={() => onSelectPackage(entry.packageId)}
           >
             <ColorDot color={PACKAGE_COLORS[entry.packageId]} />
-            <span>{RSE_PACKAGES[entry.packageId].label}</span>
-            {entry.rank === 1 ? (
-              <IconCrown size={14} className={shared.tabCrown} />
-            ) : null}
+            <span>
+              {RSE_PACKAGES[entry.packageId].label}
+              {entry.rank === 1 ? " #1" : ""}
+            </span>
           </button>
         );
       })}

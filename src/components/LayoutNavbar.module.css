@@ -1,5 +1,6 @@
 .link {
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--mantine-radius-sm);
+  min-height: 46px;
 }
 
 .link[data-active] {
@@ -8,4 +9,23 @@
 
 .label {
   font-weight: 500;
+  color: var(--mantine-color-gray-9);
+}
+
+.link[data-active] .label {
+  font-weight: 600;
+}
+
+.link .description,
+.section {
+  color: var(--mantine-color-dimmed);
+}
+
+.section[data-position="left"] {
+  justify-content: center;
+  width: 30px;
+}
+
+.link[data-active] .section {
+  color: var(--nl-color);
 }

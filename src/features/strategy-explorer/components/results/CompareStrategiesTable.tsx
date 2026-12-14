@@ -10,7 +10,6 @@ import { Text } from "@mantine/core";
 import {
   IconChevronDown,
   IconChevronUp,
-  IconCrown,
   IconSelector,
 } from "@tabler/icons-react";
 import {
@@ -200,12 +199,6 @@ export function CompareStrategiesTable({
                     <div className={shared.rowName}>
                       <ColorDot color={PACKAGE_COLORS[ranking.packageId]} />
                       <span>{RSE_PACKAGES[ranking.packageId].label}</span>
-                      {ranking.rank === 1 ? (
-                        <IconCrown
-                          size={14}
-                          color="var(--mantine-color-relife-8)"
-                        />
-                      ) : null}
                     </div>
                   </td>
                   <td>
