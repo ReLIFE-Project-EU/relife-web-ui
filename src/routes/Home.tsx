@@ -22,7 +22,7 @@ export const Home = () => {
       {/* Hero Section */}
       <Box
         bg="var(--mantine-color-gray-0)"
-        py={{ base: 60, md: 100 }}
+        py={{ base: 40, md: 56 }}
         ml="lg"
         mr="lg"
         style={{ borderRadius: "2rem" }}

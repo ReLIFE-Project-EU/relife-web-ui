@@ -15,6 +15,7 @@ import { IconFolder, IconLogin, IconLogout } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { getKeycloakLogoutUrl, signInWithKeycloak, supabase } from "../auth";
 import { useSupabaseSession, useWhoami } from "../hooks/useAuth";
+import { SERVICE_HEALTH_REFRESH_MS } from "../hooks/useServiceHealth";
 import { useGlobalLoadingState } from "../contexts/global-loading";
 import { DevelopmentVersionNotice } from "./DevelopmentVersionNotice";
 import { ServiceStatus } from "./ServiceStatus";
@@ -91,7 +92,7 @@ export const LayoutHeader = ({
           >
             {`v${__APP_VERSION__ || "0.0.0"}`}
           </Badge>
-          <ServiceStatus autoRefresh={30000} />
+          <ServiceStatus autoRefresh={SERVICE_HEALTH_REFRESH_MS} />
 
           {!sessionLoading && (
             <>

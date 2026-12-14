@@ -42,9 +42,12 @@ export const DevelopmentVersionNotice = ({
       <Group gap="xs" wrap="nowrap">
         <IconInfoCircle size={14} />
         <Text size="xs" truncate>
-          The ReLIFE Platform is currently in early development. Version{" "}
-          <Code>{versionInfo.version}</Code> • <Code>{versionInfo.sha}</Code> •
-          Commit date {versionInfo.date}
+          The ReLIFE Platform is currently in early development.
+          <Text span inherit visibleFrom="sm">
+            {" "}
+            Version <Code>{versionInfo.version}</Code> •{" "}
+            <Code>{versionInfo.sha}</Code> • Commit date {versionInfo.date}
+          </Text>
         </Text>
       </Group>
       <ActionIcon

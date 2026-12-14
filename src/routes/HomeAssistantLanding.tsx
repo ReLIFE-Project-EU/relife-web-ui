@@ -72,19 +72,19 @@ export const HomeAssistantLanding = () => {
           </Button>
         </Box>
 
-        {/* Features */}
+        {/* Steps */}
         <Box>
           <Title order={2} mb="lg">
-            Features
+            How it works
           </Title>
           <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-            {features.map((feature) => (
+            {features.map((feature, index) => (
               <Card key={feature.title} withBorder radius="md" p="lg">
                 <ThemeIcon size={44} radius="md" variant="light" color="orange">
                   <feature.icon size={24} />
                 </ThemeIcon>
                 <Title order={4} mt="md" mb="xs">
-                  {feature.title}
+                  {index + 1}. {feature.title}
                 </Title>
                 <Text size="sm" c="dimmed">
                   {feature.description}

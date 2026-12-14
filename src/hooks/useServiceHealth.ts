@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { financial, forecasting, technical } from "../api";
 
+/** Interval between background health checks. */
+export const SERVICE_HEALTH_REFRESH_MS = 30_000;
+
+export type ServiceName = "financial" | "technical" | "forecasting";
+
 export interface ServiceHealthStatus {
   financial: boolean;
   technical: boolean;
   forecasting: boolean;
   isLoading: boolean;
+  /** False until the first health check has finished. */
+  hasChecked: boolean;
   error: string | null;
 }
 
@@ -15,6 +22,7 @@ export const useServiceHealth = (autoRefresh?: number) => {
     technical: false,
     forecasting: false,
     isLoading: true,
+    hasChecked: false,
     error: null,
   });
 
@@ -32,6 +40,7 @@ export const useServiceHealth = (autoRefresh?: number) => {
       technical: results[1].status === "fulfilled",
       forecasting: results[2].status === "fulfilled",
       isLoading: false,
+      hasChecked: true,
       error: results.every((r) => r.status === "rejected")
         ? "All services unavailable"
         : null,

@@ -8,6 +8,7 @@ import { HomeAssistantLanding } from "./routes/HomeAssistantLanding";
 import { HomeAssistantTool } from "./routes/HomeAssistantTool";
 import { Lineage } from "./routes/Lineage";
 import { MyPortfolios } from "./routes/MyPortfolios";
+import { NotFound } from "./routes/NotFound";
 import { PortfolioAdvisorLanding } from "./routes/PortfolioAdvisorLanding";
 import { PortfolioAdvisorTool } from "./routes/PortfolioAdvisorTool";
 import { StrategyExplorerLanding } from "./routes/StrategyExplorerLanding";
@@ -66,6 +67,8 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>
   );

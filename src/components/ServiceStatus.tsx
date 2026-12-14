@@ -1,105 +1,102 @@
 import {
+  ActionIcon,
+  Button,
   Group,
   Loader,
-  ActionIcon,
-  Tooltip,
+  Popover,
   Stack,
   Text,
-  ThemeIcon,
 } from "@mantine/core";
 import {
-  IconRefresh,
-  IconCloudCheck,
-  IconCloudX,
   IconCircleCheck,
   IconCircleX,
+  IconCloudCheck,
+  IconCloudX,
+  IconRefresh,
 } from "@tabler/icons-react";
 import { useServiceHealth } from "../hooks/useServiceHealth";
 
 interface ServiceStatusProps {
   autoRefresh?: number;
-  showRefresh?: boolean;
 }
 
-export const ServiceStatus = ({
-  autoRefresh,
-  showRefresh = false,
-}: ServiceStatusProps) => {
-  const { financial, technical, forecasting, isLoading, refresh } =
+export const ServiceStatus = ({ autoRefresh }: ServiceStatusProps) => {
+  const { financial, technical, forecasting, isLoading, hasChecked, refresh } =
     useServiceHealth(autoRefresh);
 
-  const allHealthy = financial && technical && forecasting;
-  const allUnhealthy = !financial && !technical && !forecasting;
-
-  const getStatusColor = () => {
-    if (allHealthy) return "green";
-    if (allUnhealthy) return "red";
-    return "yellow";
-  };
-
-  const getStatusIcon = () => {
-    if (allHealthy) return <IconCloudCheck size={20} />;
-    return <IconCloudX size={20} />;
-  };
-
-  const getTooltipContent = () => {
-    if (isLoading) {
-      return <Text size="xs">Loading service status...</Text>;
-    }
-
-    const services = [
-      { name: "Financial", status: financial },
-      { name: "Technical", status: technical },
-      { name: "Forecasting", status: forecasting },
-    ];
-
-    return (
-      <Stack gap={4}>
-        {services.map(({ name, status }) => (
-          <Group key={name} gap={6}>
-            {status ? (
-              <IconCircleCheck size={14} color="var(--mantine-color-green-6)" />
-            ) : (
-              <IconCircleX size={14} color="var(--mantine-color-red-6)" />
-            )}
-            <Text size="xs">{name}</Text>
-          </Group>
-        ))}
-      </Stack>
-    );
-  };
+  const services = [
+    { name: "Financial", status: financial },
+    { name: "Technical", status: technical },
+    { name: "Forecasting", status: forecasting },
+  ];
+  const downCount = services.filter(({ status }) => !status).length;
+  const color =
+    downCount === 0
+      ? "green"
+      : downCount === services.length
+        ? "red"
+        : "yellow";
+  const summary =
+    downCount === 0
+      ? "All services are running"
+      : `${downCount} of ${services.length} services are not responding`;
 
   return (
-    <Group gap="xs" align="center">
-      <Tooltip
-        label={getTooltipContent()}
-        position="bottom"
-        withArrow
-        multiline
-      >
-        <ThemeIcon
-          color={getStatusColor()}
+    <Popover position="bottom-end" withArrow shadow="md">
+      <Popover.Target>
+        <ActionIcon
+          color={color}
           size="lg"
           variant="white"
           radius="xl"
+          aria-label={hasChecked ? summary : "Checking services"}
         >
-          {isLoading ? <Loader size={20} /> : getStatusIcon()}
-        </ThemeIcon>
-      </Tooltip>
-      {showRefresh && (
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          onClick={refresh}
-          disabled={isLoading}
-          aria-label="Refresh service status"
-          aria-busy={isLoading}
-          aria-disabled={isLoading}
-          size="sm"
-        >
-          <IconRefresh size={14} />
+          {hasChecked ? (
+            downCount === 0 ? (
+              <IconCloudCheck size={20} />
+            ) : (
+              <IconCloudX size={20} />
+            )
+          ) : (
+            <Loader size={20} />
+          )}
         </ActionIcon>
-      )}
-    </Group>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Stack gap="xs">
+          <Text size="sm" fw={600}>
+            {hasChecked ? summary : "Checking services"}
+          </Text>
+          {hasChecked &&
+            services.map(({ name, status }) => (
+              <Group key={name} gap={6} wrap="nowrap">
+                {status ? (
+                  <IconCircleCheck
+                    size={14}
+                    color="var(--mantine-color-green-6)"
+                  />
+                ) : (
+                  <IconCircleX size={14} color="var(--mantine-color-red-6)" />
+                )}
+                <Text size="xs">{name}</Text>
+                {!status && (
+                  <Text size="xs" c="dimmed">
+                    Not responding
+                  </Text>
+                )}
+              </Group>
+            ))}
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<IconRefresh size={14} />}
+            onClick={refresh}
+            loading={isLoading}
+          >
+            Check again
+          </Button>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
   );
 };

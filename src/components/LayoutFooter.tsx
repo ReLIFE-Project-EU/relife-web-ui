@@ -1,20 +1,23 @@
-import { ActionIcon, AppShell, Box, Group, Image, Text } from "@mantine/core";
+import { ActionIcon, Box, Group, Image, Text } from "@mantine/core";
 import {
   IconBrandGithub,
   IconBrandLinkedin,
   IconWorld,
 } from "@tabler/icons-react";
-import { forwardRef } from "react";
 const lifeLogo = "/life-logo.png";
 
-export const LayoutFooter = forwardRef<HTMLDivElement>((_, ref) => {
+/** Offsets the padding of AppShell.Main so the footer spans its width. */
+const MAIN_PADDING_OFFSET = "calc(var(--mantine-spacing-md) * -1)";
+
+export const LayoutFooter = () => {
   return (
-    <AppShell.Footer
-      ref={ref}
-      withBorder
-      zIndex={101}
+    <Box
+      component="footer"
+      mt="xl"
+      mx={MAIN_PADDING_OFFSET}
+      mb={MAIN_PADDING_OFFSET}
       style={{
-        height: "auto",
+        borderTop: "1px solid var(--mantine-color-gray-3)",
         backgroundColor:
           "light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6))",
       }}
@@ -81,8 +84,6 @@ export const LayoutFooter = forwardRef<HTMLDivElement>((_, ref) => {
           </Group>
         </Group>
       </Box>
-    </AppShell.Footer>
+    </Box>
   );
-});
-
-LayoutFooter.displayName = "LayoutFooter";
+};
