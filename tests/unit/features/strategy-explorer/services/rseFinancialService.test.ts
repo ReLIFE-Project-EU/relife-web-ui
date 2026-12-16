@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { mockAssessRisk } = vi.hoisted(() => ({
+const { mockAssessRisk, mockGetRenovationCosts } = vi.hoisted(() => ({
   mockAssessRisk: vi.fn(),
+  mockGetRenovationCosts: vi.fn(),
 }));
 
 vi.mock("../../../../../src/api/financial", () => ({
   financial: {
     assessRisk: mockAssessRisk,
+    getRenovationCosts: mockGetRenovationCosts,
   },
 }));
 
@@ -166,32 +168,22 @@ function makeFixtureResponse() {
   };
 }
 
-/**
- * Lookup pre-pass wire response: only `metadata` matters (costs resolved from
- * country + renovation_actions); the Monte Carlo payload is discarded.
- */
-function makeLookupResponse(capex: number, annualMaintenanceCost: number) {
+/** Cost lookup wire response; a null CAPEX is a package with an unpriced measure. */
+function makeLookupResponse(
+  capex: number | null,
+  annualMaintenanceCost: number,
+) {
   return {
-    results: {},
-    metadata: {
-      capex,
-      annual_maintenance_cost: annualMaintenanceCost,
-      capex_from_lookup: true,
-      opex_from_lookup: true,
-    },
+    renovation_actions: [],
+    investment_total: capex,
+    annual_maintenance_total: annualMaintenanceCost,
   };
-}
-
-/** True for the cost-lookup pre-pass (costs omitted so the backend resolves them). */
-function isLookupRequest(request: { capex?: number }): boolean {
-  return request.capex === undefined;
 }
 
 describe("computeFinancials", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // The fixture metadata carries a resolved CAPEX, so the same response
-    // serves both the lookup pre-pass and the risk-assessment call.
+    mockGetRenovationCosts.mockResolvedValue(makeLookupResponse(22_000, 0));
     mockAssessRisk.mockResolvedValue(makeFixtureResponse());
   });
 
@@ -213,7 +205,7 @@ describe("computeFinancials", () => {
       simulated: makeSimulated(100, blockBui),
     });
 
-    const [dwellingLookup] = mockAssessRisk.mock.calls[0];
+    const [dwellingLookup] = mockGetRenovationCosts.mock.calls[0];
     expect(dwellingLookup.renovation_actions).toEqual([
       { action: "Wall insulation", area_m2: 20 },
       { action: "Roof insulation - Accessible", area_m2: 15 },
@@ -237,7 +229,7 @@ describe("computeFinancials", () => {
       simulated: makeSimulated(400, blockBui),
     });
 
-    const wholeLookup = mockAssessRisk.mock.calls.at(-2)![0];
+    const wholeLookup = mockGetRenovationCosts.mock.calls.at(-1)![0];
     expect(wholeLookup.renovation_actions).toEqual([
       { action: "Wall insulation", area_m2: 80 },
       { action: "Roof insulation - Accessible", area_m2: 60 },
@@ -251,33 +243,22 @@ describe("computeFinancials", () => {
     );
   });
 
-  test("resolves package costs via the reference-data lookup pre-pass", async () => {
+  test("looks up both costs for the archetype's country", async () => {
     await computeFinancials(makeCarrierInput());
 
-    expect(mockAssessRisk).toHaveBeenCalledTimes(2);
-    const [lookupRequest, lookupOptions] = mockAssessRisk.mock.calls[0];
-
-    expect(lookupRequest.capex).toBeUndefined();
-    expect(lookupRequest.annual_maintenance_cost).toBeUndefined();
-    expect(lookupRequest.country).toBe("Italy");
-    expect(lookupRequest.renovation_actions).toEqual(ENVELOPE_ACTIONS);
-    expect(lookupRequest.project_lifetime).toBe(20);
-    expect(lookupRequest.output_level).toBe("professional");
-    expect(lookupOptions).toEqual({ skipGlobalLoading: true });
+    expect(mockGetRenovationCosts).toHaveBeenCalledExactlyOnceWith({
+      investment_country: "IT",
+      maintenance_country: "IT",
+      renovation_actions: ENVELOPE_ACTIONS,
+    });
   });
 
   test("passes lookup CAPEX and OPEX into the risk request", async () => {
-    mockAssessRisk.mockImplementation((request) =>
-      Promise.resolve(
-        isLookupRequest(request)
-          ? makeLookupResponse(30_000, 350)
-          : makeFixtureResponse(),
-      ),
-    );
+    mockGetRenovationCosts.mockResolvedValue(makeLookupResponse(30_000, 350));
 
     const result = await computeFinancials(makeCarrierInput());
 
-    const [riskRequest] = mockAssessRisk.mock.calls[1];
+    const [riskRequest] = mockAssessRisk.mock.calls[0];
     expect(riskRequest.capex).toBe(30_000);
     expect(riskRequest.annual_maintenance_cost).toBe(350);
     expect(result.capexEur).toBe(30_000);
@@ -290,9 +271,9 @@ describe("computeFinancials", () => {
       electricityTariffEurPerKwh: 0.3,
     });
     const result = await computeFinancials(input);
-    const [request] = mockAssessRisk.mock.calls[1];
+    const [request] = mockAssessRisk.mock.calls[0];
 
-    expect(mockAssessRisk).toHaveBeenCalledTimes(2);
+    expect(mockAssessRisk).toHaveBeenCalledTimes(1);
     expect(request).toMatchObject({
       output_level: "professional",
       project_lifetime: 20,
@@ -344,7 +325,7 @@ describe("computeFinancials", () => {
     });
 
     // 22,000 gross − 10% = 19,800 effective; the loan covers 50% of that.
-    const [request] = mockAssessRisk.mock.calls[1];
+    const [request] = mockAssessRisk.mock.calls[0];
     expect(request.project_lifetime).toBe(25);
     expect(request.capex).toBe(19_800);
     expect(result.capexEur).toBe(22_000);
@@ -381,7 +362,7 @@ describe("computeFinancials", () => {
     );
     expect(result.capexEur).toBe(22_000);
     expect(result.effectiveCapexEur).toBe(0);
-    expect(mockAssessRisk).toHaveBeenCalledTimes(1);
+    expect(mockAssessRisk).not.toHaveBeenCalled();
   });
 
   test("returns unavailable when carrier-aware savings are not positive", async () => {
@@ -394,9 +375,7 @@ describe("computeFinancials", () => {
 
     const result = await computeFinancials(input);
 
-    // Only the lookup pre-pass ran; the risk assessment was skipped.
-    expect(mockAssessRisk).toHaveBeenCalledTimes(1);
-    expect(isLookupRequest(mockAssessRisk.mock.calls[0][0])).toBe(true);
+    expect(mockAssessRisk).not.toHaveBeenCalled();
     expect(result).toEqual(
       expect.objectContaining({
         status: "unavailable",
@@ -407,13 +386,12 @@ describe("computeFinancials", () => {
     expect(result.appraisal).toBeUndefined();
   });
 
-  test("returns unavailable when the lookup cannot price the package", async () => {
-    // Pre-pass resolves without a CAPEX in metadata → lookup failure.
-    mockAssessRisk.mockResolvedValue({ results: {}, metadata: {} });
+  test("returns unavailable when a measure has no reference price", async () => {
+    mockGetRenovationCosts.mockResolvedValue(makeLookupResponse(null, 0));
 
     const result = await computeFinancials(makeCarrierInput());
 
-    expect(mockAssessRisk).toHaveBeenCalledTimes(1);
+    expect(mockAssessRisk).not.toHaveBeenCalled();
     expect(result).toEqual(
       expect.objectContaining({
         status: "unavailable",
@@ -425,7 +403,7 @@ describe("computeFinancials", () => {
   });
 
   test("returns unavailable when the lookup rejects with a validation APIError", async () => {
-    mockAssessRisk.mockRejectedValue(new APIError(400, "Bad Request"));
+    mockGetRenovationCosts.mockRejectedValue(new APIError(422, "Invalid"));
 
     const result = await computeFinancials(makeCarrierInput());
 
@@ -435,7 +413,7 @@ describe("computeFinancials", () => {
 
   test("rethrows transport errors from the lookup", async () => {
     const transportError = new APIError(500, "Internal Server Error");
-    mockAssessRisk.mockRejectedValue(transportError);
+    mockGetRenovationCosts.mockRejectedValue(transportError);
 
     await expect(computeFinancials(makeCarrierInput())).rejects.toBe(
       transportError,

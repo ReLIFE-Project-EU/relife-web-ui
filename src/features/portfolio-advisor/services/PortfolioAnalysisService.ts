@@ -13,7 +13,9 @@ import type {
 import { normalizeSystemSelection } from "../../../services/measureNormalization";
 import {
   lookupPackageCosts,
+  type CostParts,
   type PackageCostLookupResult,
+  unpricedMeasuresMessage,
 } from "../../../services/packageCostLookup";
 import { measuresAlreadyMet } from "../../../services/renovationEcmParams";
 import { hasMaintainedMeasure } from "../../../services/renovationActions";
@@ -297,9 +299,10 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
 
     // Step 3: Calculate financial results.
     // Cost precedence (per field): per-building / CSV value → global override →
-    // Financial API reference-data lookup. The lookup runs only when a field is
-    // still unresolved, and a failure throws (this building errors via the
-    // batch's allSettled while the rest of the portfolio continues).
+    // Financial API reference-data lookup. The lookup requests only the fields
+    // still unresolved, and a failure or a measure with no reference price
+    // throws (this building errors via the batch's allSettled while the rest of
+    // the portfolio continues).
     let capex = building.estimatedCapex ?? globalCapex ?? null;
     // Overrides are not offered for a package with no maintained measure.
     let maintenanceCost = hasMaintainedMeasure(normalizedRenovatedMeasures)
@@ -316,7 +319,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
         building,
         estimation,
         normalizedRenovatedMeasures,
-        projectLifetime,
+        { investment: capex === null, maintenance: maintenanceCost === null },
         auditCtx,
       );
       if (capex === null) {
@@ -327,6 +330,16 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
       if (maintenanceCost === null) {
         maintenanceCost = lookup.annualMaintenanceCost;
         costSource.opexFromLookup = true;
+      }
+      if (capex === null || maintenanceCost === null) {
+        throw new Error(
+          unpricedMeasuresMessage(
+            lookup.unpricedMeasureIds.map(
+              (measureId) =>
+                this.renovation.getMeasure(measureId)?.name ?? measureId,
+            ),
+          ),
+        );
       }
     }
 
@@ -380,14 +393,13 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
 
   /**
    * Resolve a building's renovation CAPEX/OPEX from EU reference data, wrapping
-   * the shared `lookupPackageCosts` with PRA-specific audit logging. Throws (so
-   * the caller errors this building) when the lookup cannot resolve a cost.
+   * the shared `lookupPackageCosts` with PRA-specific audit logging.
    */
   private async lookupCosts(
     building: PRABuilding,
     estimation: EstimationResult,
     measureIds: RenovationMeasureId[],
-    projectLifetime: number,
+    parts: CostParts,
     auditCtx?: AuditCtx,
   ): Promise<PackageCostLookupResult> {
     auditLog.info(
@@ -398,7 +410,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
         country: building.country,
         archetype: estimation.simulated.archetype.name,
         measureIds,
-        projectLifetime,
+        parts,
       },
       auditCtx,
     );
@@ -408,7 +420,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
         country: building.country,
         simulated: estimation.simulated,
         measureIds,
-        projectLifetime,
+        parts,
       },
       { financial: this.financial },
     );
@@ -420,8 +432,7 @@ export class PortfolioAnalysisService implements IPortfolioAnalysisService {
         buildingId: building.id,
         capex: result.capex,
         annualMaintenanceCost: result.annualMaintenanceCost,
-        capexFromLookup: result.capexFromLookup,
-        opexFromLookup: result.opexFromLookup,
+        unpricedMeasureIds: result.unpricedMeasureIds,
         ...(auditLog.debugEnabled && { measureCosts: result.measureCosts }),
       },
       auditCtx,

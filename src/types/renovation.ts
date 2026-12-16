@@ -175,6 +175,8 @@ export interface PackageFinancialInput {
   opexAutoEstimated?: boolean;
   /** Per-measure rows behind the estimated capex. */
   measureCosts?: MeasureCost[];
+  /** Measures the reference data has no investment price for. */
+  unpricedMeasureIds?: RenovationMeasureId[];
 }
 
 /** How a measure's estimated cost is built; null fields mean it was not priced. */

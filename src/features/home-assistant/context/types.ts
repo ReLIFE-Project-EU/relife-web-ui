@@ -122,9 +122,11 @@ export type HomeAssistantAction =
   | {
       type: "SET_PACKAGE_COST_ESTIMATE";
       packageId: string;
-      capex: number;
-      annualMaintenanceCost: number;
-      measureCosts?: MeasureCost[];
+      /** Null when a measure has no reference price. */
+      capex: number | null;
+      annualMaintenanceCost: number | null;
+      measureCosts: MeasureCost[];
+      unpricedMeasureIds: RenovationMeasureId[];
     }
 
   // Funding options

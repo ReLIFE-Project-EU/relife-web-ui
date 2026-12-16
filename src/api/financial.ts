@@ -2,6 +2,8 @@ import { ServiceType } from "../types/common";
 import type {
   ARVRequest,
   ARVResponse,
+  RenovationCostsRequest,
+  RenovationCostsResponse,
   RiskAssessmentRequest,
   RiskAssessmentResponse,
 } from "../types/financial";
@@ -13,18 +15,23 @@ export const financial = {
   /**
    * Perform Monte Carlo risk assessment for energy retrofit project.
    * Runs 10,000 scenarios to assess financial risk and returns.
-   *
-   * `skipGlobalLoading` suppresses the global loading overlay — used by the
-   * non-critical cost-estimation pre-pass so it doesn't block the page.
    */
-  assessRisk: (
-    data: RiskAssessmentRequest,
-    options?: { skipGlobalLoading?: boolean },
-  ) =>
+  assessRisk: (data: RiskAssessmentRequest) =>
     request<RiskAssessmentResponse>("/financial/risk-assessment", {
       method: "POST",
       body: JSON.stringify(data),
-      skipGlobalLoading: options?.skipGlobalLoading,
+    }),
+
+  /**
+   * Look up the reference investment and annual maintenance costs of a
+   * renovation package. Skips the global loading overlay: callers show their
+   * own quiet loader.
+   */
+  getRenovationCosts: (data: RenovationCostsRequest) =>
+    request<RenovationCostsResponse>("/financial/renovation-costs", {
+      method: "POST",
+      body: JSON.stringify(data),
+      skipGlobalLoading: true,
     }),
 
   /**

@@ -9,7 +9,6 @@ import {
 } from "../../../src/services/simulatedBuilding";
 import type { IFinancialService } from "../../../src/services/types";
 import type { BuildingPayload } from "../../../src/types/archetype";
-import type { RenovationMeasureId } from "../../../src/types/renovation";
 import {
   applyGeometryModification,
   surfaceAreasFromBui,
@@ -43,8 +42,7 @@ function makeDeps() {
   const estimatePackageCosts = vi.fn().mockResolvedValue({
     capex: 8000,
     annualMaintenanceCost: 150,
-    capexFromLookup: true,
-    opexFromLookup: true,
+    actionCosts: [],
   });
   return {
     deps: {
@@ -78,52 +76,55 @@ describe("lookupPackageCosts", () => {
         country: "Greece",
         simulated,
         measureIds: ["wall-insulation"],
-        projectLifetime: 20,
       },
       deps,
     );
 
     expect(estimatePackageCosts).toHaveBeenCalledWith(
-      expect.objectContaining({ country: "Greece", projectLifetime: 20 }),
+      expect.objectContaining({
+        investmentCountry: "GR",
+        maintenanceCountry: "GR",
+      }),
     );
     expect(result).toMatchObject({ capex: 8000, annualMaintenanceCost: 150 });
   });
 
-  test("pairs the service's cost rows with the package measures", async () => {
-    const wallRow = {
-      action: "Wall insulation",
-      unit_price: 40,
-      unit: "EUR/m2",
-      quantity: 80,
-      cost: 3200,
-    };
-    // The service returns no row for roof insulation.
-    const params = {
-      country: "Greece",
-      simulated,
-      measureIds: [
-        "wall-insulation",
-        "roof-insulation",
-      ] as RenovationMeasureId[],
-    };
-
-    const withRows = makeDeps();
-    withRows.estimatePackageCosts.mockResolvedValue({
-      capex: wallRow.cost,
+  // PRA, RSE and HRA each decide what an incomplete package means, so the
+  // lookup must hand them the priced measures and say which one has no price.
+  test("keeps the priced measures when one has no reference price", async () => {
+    const wall = { quantity: 80, unit: "EUR/m2", unit_price: 40, cost: 3200 };
+    const { deps, estimatePackageCosts } = makeDeps();
+    estimatePackageCosts.mockResolvedValue({
+      capex: null,
       annualMaintenanceCost: 0,
-      capexFromLookup: true,
-      opexFromLookup: true,
-      capexBreakdown: [wallRow],
+      actionCosts: [
+        { action: "Wall insulation", investment: wall },
+        {
+          action: "Roof insulation - Accessible",
+          investment: null,
+          investment_unavailable: "no_price",
+        },
+      ],
     });
-    const priced = await lookupPackageCosts(params, withRows.deps);
 
-    expect(priced.measureCosts).toEqual([
+    const result = await lookupPackageCosts(
+      {
+        country: "Greece",
+        simulated,
+        measureIds: ["wall-insulation", "roof-insulation"],
+      },
+      deps,
+    );
+
+    expect(result.capex).toBeNull();
+    expect(result.unpricedMeasureIds).toEqual(["roof-insulation"]);
+    expect(result.measureCosts).toEqual([
       {
         measureId: "wall-insulation",
-        quantity: wallRow.quantity,
-        unitPrice: wallRow.unit_price,
-        unit: wallRow.unit,
-        cost: wallRow.cost,
+        quantity: wall.quantity,
+        unitPrice: wall.unit_price,
+        unit: wall.unit,
+        cost: wall.cost,
       },
       {
         measureId: "roof-insulation",
@@ -133,10 +134,6 @@ describe("lookupPackageCosts", () => {
         cost: null,
       },
     ]);
-
-    // A service that predates the breakdown sends no rows at all.
-    const withoutRows = await lookupPackageCosts(params, makeDeps().deps);
-    expect(withoutRows.measureCosts).toBeUndefined();
   });
 
   test("scales envelope surfaces by the area scale factor", async () => {

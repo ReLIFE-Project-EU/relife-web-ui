@@ -26,8 +26,6 @@ import {
   type OutputLevel,
 } from "../utils/apiMappings";
 import { APIError } from "../types/common";
-import { buildSchemes } from "./riskAssessmentAdapter";
-import type { RiskAssessmentRequest as RiskAssessmentWireRequest } from "../types/financial";
 import type {
   ARVRequest,
   CalculateFinancialScenariosRequest,
@@ -41,14 +39,6 @@ import { resolveEpcRatingIntensity } from "./energyUtils";
 import { normalizeArvFloorFields } from "../utils/buildingFloorNumbers";
 import { appraisePackage } from "./packageAppraisal";
 
-/**
- * The CAPEX/OPEX lookup lives inside the risk-assessment endpoint, which still
- * requires a positive `annual_energy_savings`. The estimation pre-pass only
- * reads back the resolved costs from `metadata`, so the simulation inputs below
- * are inert placeholders whose Monte Carlo output is discarded.
- */
-const ESTIMATION_PLACEHOLDER_ANNUAL_ENERGY_SAVINGS_KWH = 1;
-const ESTIMATION_DEFAULT_PROJECT_LIFETIME_YEARS = 20;
 const HTTP_BAD_REQUEST_STATUS = 400;
 const HTTP_UNPROCESSABLE_ENTITY_STATUS = 422;
 const ARV_UNKNOWN_TARGET_COUNTRY_PATTERN = /unknown target_country/i;
@@ -225,51 +215,19 @@ export class FinancialService implements IFinancialService {
     }
   }
 
-  /**
-   * Estimate a package's CAPEX/OPEX from EU reference data via the Financial
-   * lookup. Calls /risk-assessment with the cost fields omitted (the server then
-   * resolves them from `country` + `renovation_actions`) and reads the resolved
-   * values back from `metadata`. The Monte Carlo result is discarded — this is
-   * purely a cost estimation pre-pass.
-   */
+  /** Look up a package's reference costs; missing prices come back as nulls. */
   async estimatePackageCosts(
     request: EstimatePackageCostsRequest,
   ): Promise<EstimatePackageCostsResult> {
-    const { schemes } = buildSchemes({ loanAmount: 0, loanTerm: 0 });
-
-    // Built against the wire contract (capex/annual_maintenance_cost omitted so
-    // the backend resolves them from country + renovation_actions).
-    const wireRequest: RiskAssessmentWireRequest = {
-      annual_energy_savings: ESTIMATION_PLACEHOLDER_ANNUAL_ENERGY_SAVINGS_KWH,
-      project_lifetime:
-        request.projectLifetime ?? ESTIMATION_DEFAULT_PROJECT_LIFETIME_YEARS,
-      output_level: this.outputLevel,
-      schemes,
-      country: request.country,
+    const wire = await financial.getRenovationCosts({
+      investment_country: request.investmentCountry,
+      maintenance_country: request.maintenanceCountry,
       renovation_actions: request.renovationActions,
-    };
-
-    // Background pre-pass: suppress the global loading overlay (the renovation
-    // step shows a quiet per-card loader instead).
-    const wire = await financial.assessRisk(wireRequest, {
-      skipGlobalLoading: true,
     });
-
-    const { metadata } = wire;
-    // A resolved CAPEX is mandatory; treat a missing/non-positive value as a
-    // lookup failure so the caller can surface it rather than silently showing
-    // €0. OPEX of 0 is legitimate (insulation/windows carry no annual O&M).
-    if (metadata.capex == null || metadata.capex <= 0) {
-      throw new Error(
-        "Reference-data lookup did not return a cost for this package.",
-      );
-    }
     return {
-      capex: metadata.capex,
-      annualMaintenanceCost: metadata.annual_maintenance_cost ?? 0,
-      capexFromLookup: metadata.capex_from_lookup ?? false,
-      opexFromLookup: metadata.opex_from_lookup ?? false,
-      capexBreakdown: metadata.capex_breakdown,
+      capex: wire.investment_total ?? null,
+      annualMaintenanceCost: wire.annual_maintenance_total ?? null,
+      actionCosts: wire.renovation_actions,
     };
   }
 

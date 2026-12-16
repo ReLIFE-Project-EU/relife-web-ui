@@ -18,6 +18,7 @@ import type { ConceptId } from "../../../../constants/relifeConcepts";
 import { PACKAGE_SELECTION_MAX } from "../../constants";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
+import { unpricedMeasuresMessage } from "../../../../services/packageCostLookup";
 import { hasMaintainedMeasure } from "../../../../services/renovationActions";
 import { checkCapexPerSqm } from "../../../../utils/inputSanityChecks";
 import {
@@ -118,9 +119,14 @@ export function PackageSelector({
         const capexAutoEstimated = packageInput?.capexAutoEstimated ?? false;
         const opexAutoEstimated = packageInput?.opexAutoEstimated ?? false;
         const isEstimating = estimatingIds.has(pkg.id);
+        // Named until the user enters the investment the lookup could not total.
+        const unpricedMeasureIds =
+          isSelected && capex === null
+            ? (packageInput?.unpricedMeasureIds ?? [])
+            : [];
         // Rows explain the estimate only; a typed cost has no such basis.
         const measureCosts =
-          isSelected && capexAutoEstimated
+          isSelected && (capexAutoEstimated || unpricedMeasureIds.length > 0)
             ? packageInput?.measureCosts
             : undefined;
         const estimateError = errorsById[pkg.id];
@@ -254,6 +260,21 @@ export function PackageSelector({
                       details={estimateError}
                       onRetry={() => retry(pkg.id)}
                     />
+                  )}
+
+                  {unpricedMeasureIds.length > 0 && (
+                    <Alert
+                      color="yellow"
+                      icon={<IconAlertTriangle size={16} />}
+                      variant="light"
+                    >
+                      {unpricedMeasuresMessage(
+                        unpricedMeasureIds.map(
+                          (measureId) =>
+                            renovation.getMeasure(measureId)?.name ?? measureId,
+                        ),
+                      )}
+                    </Alert>
                   )}
 
                   {capexWarning.warning && (

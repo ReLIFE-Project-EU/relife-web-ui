@@ -1,9 +1,11 @@
 import { FinancialService } from "../../../services/FinancialService";
 import { estimatePackageEmbodiedCarbon } from "../../../services/embodiedCarbon";
 import { appraisePackage } from "../../../services/packageAppraisal";
-import { lookupPackageCosts } from "../../../services/packageCostLookup";
+import {
+  lookupPackageCosts,
+  type PackageCostLookupResult,
+} from "../../../services/packageCostLookup";
 import type { SimulatedBuilding } from "../../../services/simulatedBuilding";
-import type { EstimatePackageCostsResult } from "../../../services/types";
 import { APIError } from "../../../types/common";
 import type {
   AppraisalSkipReason,
@@ -68,19 +70,29 @@ export async function computeFinancials(
 ): Promise<RSEFinancialResult> {
   const assumptions = input.financialAssumptions;
 
+  const costLookupFailed: RSEFinancialResult = {
+    archetype: input.archetype,
+    packageId: input.packageId,
+    capexEur: 0,
+    effectiveCapexEur: 0,
+    annualMaintenanceEur: 0,
+    annualEnergySavingsKwh: 0,
+    status: "unavailable",
+    unavailableReason: RSE_UNAVAILABLE_REASONS.costLookupFailed,
+  };
+
   // Resolve gross CAPEX and annual maintenance from EU reference data via the
-  // shared Financial lookup. Data-shaped failures (unsupported country, no
-  // priceable measures, no reference data — the backend returns HTTP 400/422
-  // for the latter) mark this combination unavailable; other API errors abort
-  // the workflow, matching how the risk-assessment call behaves below.
-  let costs: EstimatePackageCostsResult;
+  // shared Financial lookup. An unsupported country (HTTP 400/422) or a measure
+  // with no reference price marks this combination unavailable; other API
+  // errors abort the workflow, matching how the risk-assessment call behaves
+  // below.
+  let costs: PackageCostLookupResult;
   try {
     costs = await lookupPackageCosts(
       {
         country: input.archetype.country,
         simulated: input.simulated,
         measureIds: RSE_PACKAGES[input.packageId].measureIds,
-        projectLifetime: assumptions.projectLifetimeYears,
       },
       { financial: lookupFinancialService },
     );
@@ -92,19 +104,13 @@ export async function computeFinancials(
     ) {
       throw error;
     }
-    return {
-      archetype: input.archetype,
-      packageId: input.packageId,
-      capexEur: 0,
-      effectiveCapexEur: 0,
-      annualMaintenanceEur: 0,
-      annualEnergySavingsKwh: 0,
-      status: "unavailable",
-      unavailableReason: RSE_UNAVAILABLE_REASONS.costLookupFailed,
-    };
+    return costLookupFailed;
   }
-  const capexEur = costs.capex;
-  const annualMaintenanceEur = costs.annualMaintenanceCost;
+  const { capex: capexEur, annualMaintenanceCost: annualMaintenanceEur } =
+    costs;
+  if (capexEur === null || annualMaintenanceEur === null) {
+    return costLookupFailed;
+  }
 
   // The portfolio-wide financing scenario applies to every combination; the
   // subsidy is folded into CAPEX, while the gross value stays for display.

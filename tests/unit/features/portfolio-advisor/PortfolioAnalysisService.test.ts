@@ -159,8 +159,7 @@ describe("PortfolioAnalysisService", () => {
     mockEstimatePackageCosts.mockResolvedValue({
       capex: 8000,
       annualMaintenanceCost: 150,
-      capexFromLookup: true,
-      opexFromLookup: true,
+      actionCosts: [],
     });
     mockIsAnalysisEligibleMeasure.mockImplementation(
       (measureId: RenovationMeasureId) =>
@@ -384,8 +383,7 @@ describe("PortfolioAnalysisService", () => {
       );
       expect(mockEstimatePackageCosts).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          country: "Greece",
-          projectLifetime: 20,
+          investmentCountry: "GR",
           renovationActions: [
             { action: "Wall insulation", area_m2: 80 * share },
           ],

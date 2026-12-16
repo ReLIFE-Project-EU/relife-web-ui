@@ -51,9 +51,8 @@ function services() {
     financial: {
       estimatePackageCosts: vi.fn(async () => ({
         capex: 6125,
-        annualMaintenanceCost: 0,
-        capexFromLookup: true,
-        opexFromLookup: true,
+        annualMaintenanceCost: null,
+        actionCosts: [],
       })),
     },
   } satisfies CalibrationServices;

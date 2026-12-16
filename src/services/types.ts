@@ -23,7 +23,10 @@ import type {
   RenovationScenario,
   ScenarioId,
 } from "../types/renovation";
-import type { CapexBreakdownRow, RenovationAction } from "../types/financial";
+import type {
+  RenovationAction,
+  RenovationActionCosts,
+} from "../types/financial";
 import type { APIPropertyType } from "../utils/apiMappings";
 import type { AuditCtx } from "../utils/auditLogger";
 import type { TariffReference } from "./energyTariffService";
@@ -251,27 +254,26 @@ export interface FinancialAssumptions {
 }
 
 /**
- * Request for the CAPEX/OPEX estimation pre-pass. Resolves reference-data costs
- * for a renovation package via the Financial lookup (POST /risk-assessment with
- * the cost fields omitted) so the UI can pre-fill editable cost inputs.
+ * Request for the reference costs of a renovation package. Each country
+ * supplied requests that part of the costs.
  */
 export interface EstimatePackageCostsRequest {
-  /** EU country name (full English name, e.g. "Italy"). */
-  country: string;
+  /** ISO code of the country whose investment prices apply. */
+  investmentCountry?: string;
+  /** ISO code of the country whose maintenance costs apply. */
+  maintenanceCountry?: string;
   /** Renovation actions for the package (already resolved with quantities). */
   renovationActions: RenovationAction[];
-  /** Optional evaluation horizon override (years). */
-  projectLifetime?: number;
 }
 
-/** Reference-data costs resolved by the lookup, with provenance flags. */
+/** Reference costs of a renovation package. */
 export interface EstimatePackageCostsResult {
-  capex: number;
-  annualMaintenanceCost: number;
-  capexFromLookup: boolean;
-  opexFromLookup: boolean;
-  /** Per-action rows behind `capex`; absent when the service sends none. */
-  capexBreakdown?: CapexBreakdownRow[];
+  /** Null when an action has no price or investment was not requested. */
+  capex: number | null;
+  /** Null when maintenance was not requested. */
+  annualMaintenanceCost: number | null;
+  /** One row per requested action. */
+  actionCosts: RenovationActionCosts[];
 }
 
 export interface CalculateFinancialScenariosRequest {
@@ -293,8 +295,7 @@ export interface IFinancialService {
 
   /**
    * Estimate a renovation package's CAPEX/OPEX from EU reference data via the
-   * Financial lookup. Used as a pre-pass to pre-fill editable cost inputs; the
-   * priced run still sends explicit post-incentive CAPEX.
+   * Financial lookup.
    */
   estimatePackageCosts(
     request: EstimatePackageCostsRequest,

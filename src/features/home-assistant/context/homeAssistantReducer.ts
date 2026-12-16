@@ -336,9 +336,10 @@ export function homeAssistantReducer(
           [action.packageId]: {
             capex: action.capex,
             annualMaintenanceCost: action.annualMaintenanceCost,
-            capexAutoEstimated: true,
-            opexAutoEstimated: true,
+            capexAutoEstimated: action.capex !== null,
+            opexAutoEstimated: action.annualMaintenanceCost !== null,
             measureCosts: action.measureCosts,
+            unpricedMeasureIds: action.unpricedMeasureIds,
           },
         },
         ...clearedEvaluationResults,

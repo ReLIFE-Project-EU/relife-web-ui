@@ -9,7 +9,7 @@ import type {
 import type { ArchetypeDetails } from "../../../types/archetype";
 import type { BuildingInfo, EstimationResult } from "../../../types/renovation";
 import { mapWithConcurrencyLimit } from "../../../utils/concurrency";
-import { countryNamesEqual } from "../../../utils/countries";
+import { countryNamesEqual, getCountryCode } from "../../../utils/countries";
 import { errorMessage } from "../../../utils/errorMessage";
 import {
   BUILDING_CASES,
@@ -138,21 +138,17 @@ export async function runCalibration(
       const id = costCaseId(country, probe);
       await check(
         async () => {
-          const result = await services.financial.estimatePackageCosts({
-            country,
+          const { capex } = await services.financial.estimatePackageCosts({
+            investmentCountry: getCountryCode(country),
             renovationActions: [probe.action],
           });
-          if (!Number.isFinite(result.capex) || result.capex <= 0) {
-            throw new Error("Cost lookup returned an invalid CAPEX value.");
+          if (capex === null || capex <= 0) {
+            throw new Error("Cost lookup returned no CAPEX value.");
           }
-          if (!result.capexFromLookup)
-            throw new Error(
-              "The service did not confirm a reference-data cost lookup.",
-            );
           return {
-            capex: result.capex,
+            capex,
             ...(probe.action.area_m2 !== undefined
-              ? { euroPerM2: result.capex / probe.action.area_m2 }
+              ? { euroPerM2: capex / probe.action.area_m2 }
               : {}),
           };
         },

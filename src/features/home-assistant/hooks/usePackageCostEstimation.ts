@@ -1,8 +1,8 @@
 /**
  * Auto-estimates each selected package's CAPEX/OPEX from the EU reference-data
  * lookup once, when its cost fields are still empty, then pre-fills them (the
- * user can override). Keeps the fetching/effects out of the presentational
- * selector.
+ * user can override). A package with an unpriced measure keeps its investment
+ * empty. Keeps the fetching/effects out of the presentational selector.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,6 +18,10 @@ export interface PackageCostEstimation {
   errorsById: Readonly<Record<string, string>>;
   /** Clear the error for a package and re-run its estimate. */
   retry: (packageId: string) => void;
+}
+
+function roundOrNull(value: number | null): number | null {
+  return value === null ? null : Math.round(value);
 }
 
 export function usePackageCostEstimation(): PackageCostEstimation {
@@ -39,7 +43,6 @@ export function usePackageCostEstimation(): PackageCostEstimation {
   // Narrow inputs the estimate actually consumes, so unrelated building edits
   // don't recreate the callback (and re-run the effect).
   const buildingCountry = state.building.country;
-  const buildingProjectLifetime = state.building.projectLifetime;
   const simulated = state.estimation?.simulated ?? null;
 
   const clearError = useCallback((packageId: string) => {
@@ -68,7 +71,6 @@ export function usePackageCostEstimation(): PackageCostEstimation {
             country: buildingCountry,
             simulated,
             measureIds: pkg.measureIds,
-            projectLifetime: buildingProjectLifetime,
           },
           { financial },
         );
@@ -76,9 +78,10 @@ export function usePackageCostEstimation(): PackageCostEstimation {
         dispatch({
           type: "SET_PACKAGE_COST_ESTIMATE",
           packageId,
-          capex: Math.round(result.capex),
-          annualMaintenanceCost: Math.round(result.annualMaintenanceCost),
+          capex: roundOrNull(result.capex),
+          annualMaintenanceCost: roundOrNull(result.annualMaintenanceCost),
           measureCosts: result.measureCosts,
+          unpricedMeasureIds: result.unpricedMeasureIds,
         });
       } catch (error) {
         setErrorsById((prev) => ({
@@ -103,7 +106,6 @@ export function usePackageCostEstimation(): PackageCostEstimation {
       clearError,
       suggestedPackages,
       buildingCountry,
-      buildingProjectLifetime,
       simulated,
     ],
   );

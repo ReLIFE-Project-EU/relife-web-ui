@@ -78,9 +78,7 @@ export type RenovationActionName =
   | "Solar thermal panels";
 
 /**
- * A single renovation measure used for the optional CAPEX/OPEX lookup. The
- * backend resolves unit prices and O&M costs from `country` + these actions when
- * `capex` and/or `annual_maintenance_cost` are omitted from the request.
+ * A single renovation measure priced by the CAPEX/OPEX reference-data lookup.
  */
 export interface RenovationAction {
   /** Renovation work type (one of the 10 canonical names). */
@@ -209,6 +207,38 @@ export interface CapexBreakdownRow {
   /** Area (m²) or capacity (kW) priced; null when `unit` is "EUR". */
   quantity: number | null;
   cost: number;
+}
+
+/** Request for POST /renovation-costs; each country sent requests that part. */
+export interface RenovationCostsRequest {
+  /** ISO 3166-1 alpha-2 code of the country whose investment prices apply. */
+  investment_country?: string;
+  /** ISO 3166-1 alpha-2 code of the country whose maintenance costs apply. */
+  maintenance_country?: string;
+  renovation_actions: RenovationAction[];
+}
+
+/** Why an action has no investment cost. */
+export type InvestmentUnavailableCode = "no_price";
+
+/** One action's costs; parts that were not requested are absent. */
+export interface RenovationActionCosts {
+  action: RenovationActionName;
+  /** Null when the reference data has no price for the action. */
+  investment?: Omit<CapexBreakdownRow, "action"> | null;
+  investment_unavailable?: InvestmentUnavailableCode;
+  /** Null for actions with no maintenance. */
+  annual_maintenance_cost?: number | null;
+}
+
+/** Response of POST /renovation-costs; unrequested parts are absent. */
+export interface RenovationCostsResponse {
+  investment_country?: string;
+  maintenance_country?: string;
+  renovation_actions: RenovationActionCosts[];
+  /** Null when any action has no price. */
+  investment_total?: number | null;
+  annual_maintenance_total?: number;
 }
 
 /**
