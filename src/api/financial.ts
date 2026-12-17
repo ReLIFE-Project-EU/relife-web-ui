@@ -2,6 +2,8 @@ import { ServiceType } from "../types/common";
 import type {
   ARVRequest,
   ARVResponse,
+  BreakEvenInvestmentRequest,
+  BreakEvenInvestmentResponse,
   RenovationCostsRequest,
   RenovationCostsResponse,
   RiskAssessmentRequest,
@@ -18,6 +20,13 @@ export const financial = {
    */
   assessRisk: (data: RiskAssessmentRequest) =>
     request<RiskAssessmentResponse>("/financial/risk-assessment", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  /** Estimate what a self-funded renovation could cost and still pay for itself. */
+  estimateBreakEvenInvestment: (data: BreakEvenInvestmentRequest) =>
+    request<BreakEvenInvestmentResponse>("/financial/break-even-investment", {
       method: "POST",
       body: JSON.stringify(data),
     }),

@@ -291,6 +291,27 @@ export interface RiskAssessmentResponse {
 }
 
 // ============================================================================
+// Break-even investment
+// ============================================================================
+
+/** Request for the break-even investment of a self-funded renovation. */
+export interface BreakEvenInvestmentRequest {
+  /** Electricity-equivalent annual savings in kWh (> 0). */
+  annual_energy_savings: number;
+  /** Annual maintenance cost in euros (>= 0). */
+  annual_maintenance_cost: number;
+  /** Project evaluation horizon in years (1-30). */
+  project_lifetime: number;
+  /** Optional positive first-year median electricity price (EUR/kWh). */
+  electricity_tariff_eur_per_kwh?: number | null;
+}
+
+export interface BreakEvenInvestmentResponse {
+  break_even_investment: SchemePercentiles;
+  metadata: Record<string, unknown>;
+}
+
+// ============================================================================
 // ARV (After Renovation Value)
 // ============================================================================
 

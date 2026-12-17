@@ -12,6 +12,7 @@
 
 import type {
   ARVResult,
+  BreakEvenEstimate,
   BuildingInfo,
   EstimationResult,
   FinancialResults,
@@ -286,6 +287,16 @@ export interface CalculateFinancialScenariosRequest {
   auditCtx?: AuditCtx;
 }
 
+/** The inputs of a break-even estimate: an appraisal's, minus the investment. */
+export type EstimateBreakEvenScenariosRequest = Pick<
+  CalculateFinancialScenariosRequest,
+  | "scenarios"
+  | "packageFinancialInputs"
+  | "building"
+  | "financialAssumptions"
+  | "auditCtx"
+>;
+
 export interface IFinancialService {
   /**
    * Calculate After Renovation Value (ARV)
@@ -307,6 +318,11 @@ export interface IFinancialService {
   calculateForAllScenarios(
     request: CalculateFinancialScenariosRequest,
   ): Promise<Record<ScenarioId, FinancialResults>>;
+
+  /** Estimate each package's break-even investment; needs no investment cost. */
+  estimateBreakEvenForAllScenarios(
+    request: EstimateBreakEvenScenariosRequest,
+  ): Promise<Record<ScenarioId, BreakEvenEstimate>>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 /** HRA package costs: an amount the user typed wins over its estimate. */
 
 import { hasMaintainedMeasure } from "../../../services/renovationActions";
+import type { AnalysisLevel } from "../context/types";
 import type {
   MeasureCost,
   PackageFinancialInputsById,
@@ -46,6 +47,13 @@ export interface ResolvedAmount {
 export type ResolvedCosts = Record<CostField, ResolvedAmount>;
 
 const COST_FIELDS: readonly CostField[] = ["investment", "annualMaintenance"];
+
+/** The amounts each analysis needs from the user. */
+export const ANALYSIS_COST_FIELDS: Record<AnalysisLevel, readonly CostField[]> =
+  {
+    "break-even": ["annualMaintenance"],
+    assessment: COST_FIELDS,
+  };
 
 const MISSING: ResolvedAmount = { value: null, source: null };
 /** Maintenance of a measure that needs none. */
@@ -156,12 +164,15 @@ export function unpricedMeasures(
   );
 }
 
-/** Whether a package has the costs the financial assessment needs. */
-export function hasAssessableCosts(costs: ResolvedCosts): boolean {
+/** Whether a package has the costs its analysis needs: `fields` of them. */
+export function hasAssessableCosts(
+  costs: ResolvedCosts,
+  fields: readonly CostField[] = COST_FIELDS,
+): boolean {
   const { investment, annualMaintenance } = costs;
+  const needsInvestment = fields.includes("investment");
   return (
-    investment.value !== null &&
-    investment.value > 0 &&
+    (!needsInvestment || (investment.value !== null && investment.value > 0)) &&
     annualMaintenance.value !== null &&
     annualMaintenance.value >= 0
   );

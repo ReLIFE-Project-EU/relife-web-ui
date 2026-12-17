@@ -78,6 +78,8 @@ export type ConceptId =
   | "whole-life-carbon"
   | "investment"
   | "break-even-investment"
+  | "break-even-analysis"
+  | "investment-assessment"
   | "measure-quantity"
   | "unit-price"
   | "annual-maintenance-cost"
@@ -318,6 +320,18 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
       "The most the renovation could cost upfront and still pay for itself.",
     unit: "EUR",
     caveat: "Simulation estimate for a renovation paid with own funds.",
+  },
+  "break-even-analysis": {
+    id: "break-even-analysis",
+    label: "Estimate the break-even investment",
+    description:
+      "How much the renovation could cost and still pay for itself. No investment cost needed.",
+  },
+  "investment-assessment": {
+    id: "investment-assessment",
+    label: "Assess an investment",
+    description:
+      "Returns, financing and a recommendation for a renovation whose cost you know or estimate.",
   },
   "measure-quantity": {
     id: "measure-quantity",

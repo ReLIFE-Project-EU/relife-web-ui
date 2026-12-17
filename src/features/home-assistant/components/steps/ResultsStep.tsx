@@ -22,6 +22,7 @@ import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
 import { readMetric } from "../../../../services/appraisalReadout";
 import { appraisedFigures } from "../../../../services/savingsState";
+import { BreakEvenDeepDive } from "../results/BreakEvenDeepDive";
 import { CashFlowChart } from "../results/CashFlowChart";
 import { CompareAllTable } from "../results/CompareAllTable";
 import { EnergyCostChart } from "../results/EnergyCostChart";
@@ -56,7 +57,10 @@ export function ResultsStep() {
     mcdaRanking,
     isRanking,
     funding,
+    breakEvenEstimates,
   } = state;
+  // Only an assessment has the figures a recommendation is ranked on.
+  const isAssessment = state.analysisLevel === "assessment";
 
   // Memoized so the auto-rank effect below can depend on them without
   // re-running on every render (filter/find create fresh references).
@@ -152,6 +156,9 @@ export function ResultsStep() {
     ? financialResults[selectedScenario.id]
     : undefined;
   const selectedAppraisal = appraisedFigures(selectedResult);
+  const selectedBreakEven = selectedScenario
+    ? breakEvenEstimates[selectedScenario.id]
+    : undefined;
   const handlePrevious = () => {
     dispatch({ type: "PREV_STEP" });
   };
@@ -231,9 +238,11 @@ export function ResultsStep() {
           <Title order={2} mb="xs">
             Your renovation results
           </Title>
-          <Text c="dimmed" size="sm">
-            Your best option based on what matters most to you.
-          </Text>
+          {isAssessment && (
+            <Text c="dimmed" size="sm">
+              Your best option based on what matters most to you.
+            </Text>
+          )}
         </Box>
         <LineageLink scope="hra" />
       </Flex>
@@ -257,17 +266,19 @@ export function ResultsStep() {
         />
       )}
 
-      <RecommendationHero
-        currentScenario={currentScenario}
-        rankedScenarios={rankedScenarios}
-        financialResults={financialResults}
-        status={rankingStatus}
-        personas={personas}
-        selectedPersona={selectedPersona}
-        selectedScenarioId={fallbackSelectedId}
-        onSelectPersona={handleSelectPersona}
-        onSelectScenario={handleSelectScenario}
-      />
+      {isAssessment && (
+        <RecommendationHero
+          currentScenario={currentScenario}
+          rankedScenarios={rankedScenarios}
+          financialResults={financialResults}
+          status={rankingStatus}
+          personas={personas}
+          selectedPersona={selectedPersona}
+          selectedScenarioId={fallbackSelectedId}
+          onSelectPersona={handleSelectPersona}
+          onSelectScenario={handleSelectScenario}
+        />
+      )}
 
       <section className={classes.panel} aria-label="Comparison">
         <div className={classes.panelHead}>
@@ -278,6 +289,7 @@ export function ResultsStep() {
           current={currentScenario}
           rankedScenarios={rankedScenarios}
           financialResults={financialResults}
+          breakEvenEstimates={isAssessment ? undefined : breakEvenEstimates}
           projectLifetime={state.building.projectLifetime}
           ranking={ranking}
           onSelectScenario={handleSelectScenario}
@@ -323,11 +335,15 @@ export function ResultsStep() {
                       selected={selectedScenario}
                       floorArea={state.estimation?.simulated.modeledFloorArea}
                     />
-                    <FinancialDeepDive
-                      selected={selectedScenario}
-                      result={selectedResult}
-                      funding={funding}
-                    />
+                    {isAssessment ? (
+                      <FinancialDeepDive
+                        selected={selectedScenario}
+                        result={selectedResult}
+                        funding={funding}
+                      />
+                    ) : selectedBreakEven ? (
+                      <BreakEvenDeepDive estimate={selectedBreakEven} />
+                    ) : null}
                   </div>
                 ) : (
                   <Text c="dimmed" size="sm">

@@ -8,6 +8,7 @@ import type {
   HomeAssistantState,
 } from "../../../src/features/home-assistant/context/types";
 import {
+  ANALYSIS_COST_FIELDS,
   hasAssessableCosts,
   resolvePackageCosts,
 } from "../../../src/features/home-assistant/services/packageCosts";
@@ -200,5 +201,17 @@ describe("HRA package costs from quotes and estimates", () => {
       source: "user",
     });
     expect(editedWithQuote.quotesNeedReview).toBe(true);
+  });
+
+  test("a break-even estimate needs no investment, an assessment does", () => {
+    // Windows need no maintenance, so nothing has been priced or typed here.
+    const costs = resolvePackageCosts(windows, initialState);
+
+    expect(hasAssessableCosts(costs, ANALYSIS_COST_FIELDS["break-even"])).toBe(
+      true,
+    );
+    expect(hasAssessableCosts(costs, ANALYSIS_COST_FIELDS.assessment)).toBe(
+      false,
+    );
   });
 });

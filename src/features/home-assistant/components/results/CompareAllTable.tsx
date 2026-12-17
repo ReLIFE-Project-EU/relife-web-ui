@@ -12,7 +12,12 @@ import { ReadingText } from "../../../../components/shared/ReadingText";
 import type { ConceptId } from "../../../../constants/relifeConcepts";
 import { readMetric } from "../../../../services/appraisalReadout";
 import { computeLifetimeCarbonKgCo2e } from "../../../../services/carrierSavingsService";
-import { appraisedFigures } from "../../../../services/savingsState";
+import {
+  appraisedFigures,
+  savingsAvailabilityLabel,
+  skipReasonAvailability,
+} from "../../../../services/savingsState";
+import type { BreakEvenEstimate } from "../../../../types/renovation";
 import type {
   FinancialResults,
   MCDARankingResult,
@@ -40,6 +45,8 @@ interface CompareAllTableProps {
   /** Packages in rank order. */
   rankedScenarios: RenovationScenario[];
   financialResults: Record<ScenarioId, FinancialResults>;
+  /** Given in the break-even analysis, which has no ranking or appraisal. */
+  breakEvenEstimates?: Record<ScenarioId, BreakEvenEstimate>;
   projectLifetime: number;
   ranking: MCDARankingResult[] | null;
   onSelectScenario: (scenarioId: ScenarioId) => void;
@@ -62,6 +69,7 @@ export function CompareAllTable({
   current,
   rankedScenarios,
   financialResults,
+  breakEvenEstimates,
   projectLifetime,
   ranking,
   onSelectScenario,
@@ -90,26 +98,51 @@ export function CompareAllTable({
     />
   );
 
-  const groups: MetricGroup[] = [
+  const breakEvenRows: MetricRow[] = [
     {
-      rows: [
-        {
-          conceptId: "ranking-score",
-          today: EMPTY,
-          cell: (scenario) => {
-            const score = scoreById.get(scenario.id);
-            return score === undefined ? (
-              EMPTY
-            ) : (
-              <ScoreBar
-                color={getScenarioColor(scenario.id)}
-                pct={score * PERCENT_PER_RATIO}
-              />
-            );
-          },
-        },
-      ],
+      conceptId: "annual-maintenance-cost",
+      today: EMPTY,
+      cell: (scenario) => {
+        const estimate = breakEvenEstimates?.[scenario.id];
+        return estimate
+          ? formatCurrency(estimate.annualMaintenanceCost)
+          : EMPTY;
+      },
     },
+    {
+      conceptId: "break-even-investment",
+      today: EMPTY,
+      cell: (scenario) => {
+        const estimate = breakEvenEstimates?.[scenario.id];
+        if (!estimate) return EMPTY;
+        return estimate.kind === "estimated"
+          ? formatCurrency(estimate.investment.P50)
+          : savingsAvailabilityLabel[skipReasonAvailability(estimate.reason)];
+      },
+    },
+  ];
+
+  const rankingGroup: MetricGroup = {
+    rows: [
+      {
+        conceptId: "ranking-score",
+        today: EMPTY,
+        cell: (scenario) => {
+          const score = scoreById.get(scenario.id);
+          return score === undefined ? (
+            EMPTY
+          ) : (
+            <ScoreBar
+              color={getScenarioColor(scenario.id)}
+              pct={score * PERCENT_PER_RATIO}
+            />
+          );
+        },
+      },
+    ],
+  };
+
+  const sharedGroups: MetricGroup[] = [
     {
       title: "Energy & health",
       rows: [
@@ -162,56 +195,61 @@ export function CompareAllTable({
         },
       ],
     },
+  ];
+
+  const appraisalRows: MetricRow[] = [
     {
-      title: "Financials",
-      rows: [
-        {
-          conceptId: "investment",
-          today: EMPTY,
-          cell: (scenario) => {
-            const capex = financialResults[scenario.id]?.capitalExpenditure;
-            return capex === undefined ? EMPTY : formatCurrency(capex);
-          },
-        },
-        {
-          conceptId: "break-even-investment",
-          today: EMPTY,
-          cell: (scenario) => {
-            const breakEven = appraisedFigures(
-              financialResults[scenario.id],
-            )?.breakEvenInvestment;
-            return breakEven ? formatCurrency(breakEven.P50) : EMPTY;
-          },
-        },
-        {
-          conceptId: "npv",
-          today: EMPTY,
-          cell: (scenario) => (
-            <Text
-              span
-              inherit
-              c={gainLossColor(
-                appraisedFigures(financialResults[scenario.id])?.pointForecasts
-                  .NPV,
-              )}
-            >
-              {reading(scenario, "NPV")}
-            </Text>
-          ),
-        },
-        {
-          conceptId: "payback-period",
-          today: EMPTY,
-          cell: (scenario) => reading(scenario, "PBP"),
-        },
-        {
-          conceptId: "monthly-cash-benefit",
-          today: EMPTY,
-          cell: (scenario) => reading(scenario, "MonthlyAvgSavings"),
-        },
-      ],
+      conceptId: "investment",
+      today: EMPTY,
+      cell: (scenario) => {
+        const capex = financialResults[scenario.id]?.capitalExpenditure;
+        return capex === undefined ? EMPTY : formatCurrency(capex);
+      },
+    },
+    {
+      conceptId: "break-even-investment",
+      today: EMPTY,
+      cell: (scenario) => {
+        const breakEven = appraisedFigures(
+          financialResults[scenario.id],
+        )?.breakEvenInvestment;
+        return breakEven ? formatCurrency(breakEven.P50) : EMPTY;
+      },
+    },
+    {
+      conceptId: "npv",
+      today: EMPTY,
+      cell: (scenario) => (
+        <Text
+          span
+          inherit
+          c={gainLossColor(
+            appraisedFigures(financialResults[scenario.id])?.pointForecasts.NPV,
+          )}
+        >
+          {reading(scenario, "NPV")}
+        </Text>
+      ),
+    },
+    {
+      conceptId: "payback-period",
+      today: EMPTY,
+      cell: (scenario) => reading(scenario, "PBP"),
+    },
+    {
+      conceptId: "monthly-cash-benefit",
+      today: EMPTY,
+      cell: (scenario) => reading(scenario, "MonthlyAvgSavings"),
     },
   ];
+
+  const groups: MetricGroup[] = breakEvenEstimates
+    ? [...sharedGroups, { title: "Financials", rows: breakEvenRows }]
+    : [
+        rankingGroup,
+        ...sharedGroups,
+        { title: "Financials", rows: appraisalRows },
+      ];
 
   return (
     <div className={classes.compareScroll}>

@@ -237,8 +237,7 @@ export function appraisalStep(
   if (ends.every((end) => end === undefined)) return null;
 
   const lifetime = latest(events, "financial.run.start")?.projectLifetime;
-  const loan = (s: (typeof savings)[number]) =>
-    s && s.loanTerm > 0 ? s : undefined;
+  const loan = (s: (typeof savings)[number]) => (s?.loanTerm ? s : undefined);
   const cashBenefit = relifeConcepts["monthly-cash-benefit"].label;
 
   return {

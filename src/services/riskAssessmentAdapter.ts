@@ -162,7 +162,7 @@ function mapPercentiles(
  * The backend sanitizes NaN/Inf to null; a figure with a null percentile has
  * no meaningful range, so it is omitted entirely.
  */
-function toPercentileData(
+export function toPercentileData(
   p: SchemePercentiles | undefined,
 ): PercentileData | undefined {
   if (!p || p.P10 == null || p.P50 == null || p.P90 == null) return undefined;

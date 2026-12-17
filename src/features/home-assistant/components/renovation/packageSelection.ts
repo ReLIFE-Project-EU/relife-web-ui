@@ -6,18 +6,20 @@ import type {
 import {
   hasAssessableCosts,
   resolvePackageCosts,
+  type CostField,
   type CostInputs,
 } from "../../services/packageCosts";
 
 export function areSelectedPackagesReady(
   selectedPackages: RenovationPackage[],
   costInputs: CostInputs,
+  fields?: readonly CostField[],
 ): boolean {
   return (
     selectedPackages.length > 0 &&
     selectedPackages.length <= PACKAGE_SELECTION_MAX &&
     selectedPackages.every((pkg) =>
-      hasAssessableCosts(resolvePackageCosts(pkg, costInputs)),
+      hasAssessableCosts(resolvePackageCosts(pkg, costInputs), fields),
     )
   );
 }

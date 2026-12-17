@@ -14,6 +14,7 @@ import { financial } from "../api";
 import type {
   ARVResult,
   ArvUnavailableReason,
+  BreakEvenEstimate,
   BuildingInfo,
   FinancialResults,
   ScenarioId,
@@ -29,6 +30,7 @@ import { APIError } from "../types/common";
 import type {
   ARVRequest,
   CalculateFinancialScenariosRequest,
+  EstimateBreakEvenScenariosRequest,
   EstimatePackageCostsRequest,
   EstimatePackageCostsResult,
   IFinancialService,
@@ -37,7 +39,7 @@ import { auditLog, type AuditCtx } from "../utils/auditLogger";
 import { ENERGY_TARIFF_DEFAULTS } from "./carrierSavingsService";
 import { resolveEpcRatingIntensity } from "./energyUtils";
 import { normalizeArvFloorFields } from "../utils/buildingFloorNumbers";
-import { appraisePackage } from "./packageAppraisal";
+import { appraisePackage, estimateBreakEven } from "./packageAppraisal";
 
 const HTTP_BAD_REQUEST_STATUS = 400;
 const HTTP_UNPROCESSABLE_ENTITY_STATUS = 422;
@@ -424,5 +426,77 @@ export class FinancialService implements IFinancialService {
     );
 
     return results as Record<ScenarioId, FinancialResults>;
+  }
+
+  async estimateBreakEvenForAllScenarios(
+    request: EstimateBreakEvenScenariosRequest,
+  ): Promise<Record<ScenarioId, BreakEvenEstimate>> {
+    const { scenarios, building, auditCtx: parentAuditCtx } = request;
+    const { gasTariffEurPerKwh = ENERGY_TARIFF_DEFAULTS.gasEurPerKwh } =
+      request.financialAssumptions;
+    const { electricityTariffEurPerKwh } = request.financialAssumptions;
+    const baselineScenario = scenarios.find(
+      (scenario) => scenario.id === "current",
+    );
+    if (!baselineScenario) {
+      throw new Error(
+        "Financial calculation requires a baseline 'current' scenario",
+      );
+    }
+
+    auditLog.info(
+      "financial",
+      "financial.run.start",
+      {
+        analysis: "break-even",
+        scenarioIds: scenarios.map((s) => s.id),
+        projectLifetime: building.projectLifetime,
+        gasTariffEurPerKwh,
+        electricityReferencePriceEurPerKwh: electricityTariffEurPerKwh,
+      },
+      parentAuditCtx,
+    );
+
+    const estimates: Record<ScenarioId, BreakEvenEstimate> = {};
+    for (const scenario of scenarios) {
+      if (scenario === baselineScenario) continue;
+      const annualMaintenanceCost =
+        request.packageFinancialInputs[scenario.id]?.annualMaintenanceCost;
+      if (
+        annualMaintenanceCost === null ||
+        annualMaintenanceCost === undefined ||
+        annualMaintenanceCost < 0
+      ) {
+        throw new Error(
+          `Missing annual maintenance cost for scenario ${scenario.id}`,
+        );
+      }
+
+      const auditCtx = parentAuditCtx?.child({ scenarioId: scenario.id });
+      const estimate = await estimateBreakEven({
+        annualMaintenanceCost,
+        projectLifetime: building.projectLifetime,
+        baselineCarriers: baselineScenario.carrierBreakdown,
+        packageCarriers: scenario.carrierBreakdown,
+        gasTariffEurPerKwh,
+        electricityTariffEurPerKwh,
+        auditCtx,
+      });
+      estimates[scenario.id] = estimate;
+      auditLog.info(
+        "financial",
+        "financial.break_even.end",
+        estimate,
+        auditCtx,
+      );
+    }
+
+    auditLog.info(
+      "financial",
+      "financial.run.end",
+      { scenarioIds: scenarios.map((s) => s.id) },
+      parentAuditCtx,
+    );
+    return estimates;
   }
 }

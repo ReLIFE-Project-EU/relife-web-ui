@@ -25,13 +25,13 @@ import {
   savingsAvailabilityExplanation,
   savingsAvailabilityLabel,
 } from "../../../../services/savingsState";
-import type { PercentileData } from "../../../../types/renovation";
 import type {
   FinancialResults,
   FundingOptions,
   RenovationScenario,
 } from "../../context/types";
-import { formatCurrency, formatYears } from "../../utils/formatters";
+import { formatCurrency } from "../../utils/formatters";
+import { BreakEvenDetail } from "./BreakEvenDetail";
 import { RiskGauge } from "./RiskGauge";
 import { gainLossColor } from "../../utils/colorUtils";
 import classes from "./ResultsLayout.module.css";
@@ -157,28 +157,6 @@ function SecondaryMetrics({ result }: { result: FinancialResults }) {
         </span>
       ))}
     </div>
-  );
-}
-
-/** The simulated range and how the investment compares with the median. */
-function BreakEvenDetail({
-  breakEven,
-  gap,
-  lifetimeYears,
-}: {
-  breakEven: PercentileData;
-  /** Median break-even investment minus the investment, EUR. */
-  gap: number;
-  lifetimeYears: number;
-}) {
-  return (
-    <Text size="xs" c="dimmed">
-      {formatCurrency(breakEven.P10)} to {formatCurrency(breakEven.P90)} over{" "}
-      {formatYears(lifetimeYears)}
-      <br />
-      {relifeConcepts.investment.label} is {formatCurrency(Math.abs(gap))}{" "}
-      {gap >= 0 ? "below" : "above"}
-    </Text>
   );
 }
 

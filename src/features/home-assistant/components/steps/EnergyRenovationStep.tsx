@@ -18,6 +18,7 @@ import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
 import { usePackageCostEstimation } from "../../hooks/usePackageCostEstimation";
 import { EnergyMixDisplay, EPCDisplay } from "../energy";
 import {
+  AnalysisLevelSelector,
   FundingOptions,
   MeasureSelector,
   PackageCostEditor,
@@ -25,7 +26,10 @@ import {
   areSelectedPackagesReady,
 } from "../renovation";
 import { ErrorAlert, StepNavigation } from "../shared";
-import { toPackageFinancialInputs } from "../../services/packageCosts";
+import {
+  ANALYSIS_COST_FIELDS,
+  toPackageFinancialInputs,
+} from "../../services/packageCosts";
 
 export function EnergyRenovationStep() {
   const { state, dispatch, gasTariff, electricityTariff } = useHomeAssistant();
@@ -54,8 +58,11 @@ export function EnergyRenovationStep() {
 
   const isUnusableEstimation =
     state.estimation?.diagnostic?.level === "unusable";
+  const isAssessment = state.analysisLevel === "assessment";
+  const costFields = ANALYSIS_COST_FIELDS[state.analysisLevel];
   const canEvaluate =
-    !isUnusableEstimation && areSelectedPackagesReady(selectedPackages, state);
+    !isUnusableEstimation &&
+    areSelectedPackagesReady(selectedPackages, state, costFields);
 
   const costEstimation = usePackageCostEstimation();
   const isEstimatingCosts = costEstimation.estimatingIds.size > 0;
@@ -117,31 +124,46 @@ export function EnergyRenovationStep() {
         "HomeAssistant.evaluate.energy",
       );
 
-      // Calculate financial results for all scenarios
-      const financialResults = await withLoading(
-        financial.calculateForAllScenarios({
-          scenarios,
-          fundingOptions: state.funding,
-          floorArea,
-          packageFinancialInputs: toPackageFinancialInputs(
-            selectedPackages,
-            state,
-          ),
-          building: state.building,
-          financialAssumptions: {
-            gasTariffEurPerKwh: gasTariff.eurPerKwh,
-            electricityTariffEurPerKwh: electricityTariff.eurPerKwh,
-          },
-          auditCtx,
-        }),
-        "HomeAssistant.evaluate.financial",
-      );
-
-      dispatch({
-        type: "SET_EVALUATION_RESULTS",
+      const financialRequest = {
         scenarios,
-        financial: financialResults,
-      });
+        packageFinancialInputs: toPackageFinancialInputs(
+          selectedPackages,
+          state,
+        ),
+        building: state.building,
+        financialAssumptions: {
+          gasTariffEurPerKwh: gasTariff.eurPerKwh,
+          electricityTariffEurPerKwh: electricityTariff.eurPerKwh,
+        },
+        auditCtx,
+      };
+      const loadingKey = "HomeAssistant.evaluate.financial";
+
+      if (isAssessment) {
+        dispatch({
+          type: "SET_EVALUATION_RESULTS",
+          scenarios,
+          financial: await withLoading(
+            financial.calculateForAllScenarios({
+              ...financialRequest,
+              fundingOptions: state.funding,
+              floorArea,
+            }),
+            loadingKey,
+          ),
+          breakEven: {},
+        });
+      } else {
+        dispatch({
+          type: "SET_EVALUATION_RESULTS",
+          scenarios,
+          financial: {},
+          breakEven: await withLoading(
+            financial.estimateBreakEvenForAllScenarios(financialRequest),
+            loadingKey,
+          ),
+        });
+      }
 
       dispatch({ type: "NEXT_STEP" });
     } catch (error) {
@@ -211,8 +233,10 @@ export function EnergyRenovationStep() {
       {suggestedPackages.length > 0 ? (
         <>
           <PackageSelector />
+          <AnalysisLevelSelector />
           <PackageCostEditor
             selectedPackages={selectedPackages}
+            fields={costFields}
             {...costEstimation}
           />
         </>
@@ -224,8 +248,8 @@ export function EnergyRenovationStep() {
 
       <Divider my="md" />
 
-      {/* Funding Options */}
-      <FundingOptions />
+      {/* The break-even estimate assumes own funds and has no investment to subsidise. */}
+      {isAssessment && <FundingOptions />}
 
       <EnergyTariffPanel
         gasTariff={gasTariff}

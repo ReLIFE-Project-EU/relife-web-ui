@@ -14,6 +14,7 @@ import type { CostField, CostInputs } from "../services/packageCosts";
  */
 
 import type {
+  BreakEvenEstimate,
   BuildingInfo,
   FinancialResults,
   FinancingType,
@@ -46,6 +47,9 @@ export type {
   ScenarioId,
 } from "../../../types/renovation";
 
+/** How far the user takes the analysis; applies to every selected package. */
+export type AnalysisLevel = "break-even" | "assessment";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Complete State Shape
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,12 +71,15 @@ export interface HomeAssistantState extends CostInputs {
   electricityTariffOverrideEurPerKwh: number | null;
   suggestedPackages: RenovationPackage[];
   selectedPackageIds: string[];
+  analysisLevel: AnalysisLevel;
   /** Set when the home changes after the user typed a cost. */
   quotesNeedReview: boolean;
 
   // Screen 3 results
   scenarios: RenovationScenario[];
   financialResults: Record<ScenarioId, FinancialResults>; // keyed by scenario ID
+  /** Filled by the break-even analysis instead of `financialResults`. */
+  breakEvenEstimates: Record<ScenarioId, BreakEvenEstimate>;
   selectedPersona: string;
   mcdaRanking: MCDARankingResult[] | null;
 
@@ -132,6 +139,7 @@ export type HomeAssistantAction =
       unpricedMeasureIds: RenovationMeasureId[];
     }
   | { type: "DISMISS_QUOTE_REVIEW" }
+  | { type: "SET_ANALYSIS_LEVEL"; level: AnalysisLevel }
 
   // Funding options
   | { type: "SET_FINANCING_TYPE"; financingType: FinancingType }
@@ -145,6 +153,7 @@ export type HomeAssistantAction =
       type: "SET_EVALUATION_RESULTS";
       scenarios: RenovationScenario[];
       financial: Record<ScenarioId, FinancialResults>;
+      breakEven: Record<ScenarioId, BreakEvenEstimate>;
     }
   | { type: "EVALUATION_ERROR"; error: string }
 

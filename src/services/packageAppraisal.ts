@@ -1,11 +1,13 @@
 /**
  * Package appraisal shared by HRA, PRA and RSE: funding, electricity-equivalent
- * savings, skip rules, financing scheme and POST /risk-assessment.
+ * savings, skip rules, financing scheme and POST /risk-assessment. Also the
+ * break-even investment of a package that has no investment cost yet.
  */
 
 import { financial } from "../api";
 import type {
   AppraisalSkipReason,
+  BreakEvenEstimate,
   FundingOptions,
   PackageAppraisal,
 } from "../types/renovation";
@@ -14,7 +16,11 @@ import type { OutputLevel } from "../utils/apiMappings";
 import { applyFundingReduction } from "../utils/financialCalculations";
 import { auditLog, type AuditCtx } from "../utils/auditLogger";
 import { computeCarrierFinancialEnergySavings } from "./carrierSavingsService";
-import { buildSchemes, mapWireRiskResponse } from "./riskAssessmentAdapter";
+import {
+  buildSchemes,
+  mapWireRiskResponse,
+  toPercentileData,
+} from "./riskAssessmentAdapter";
 
 export interface PackageAppraisalInput {
   /** Gross package cost before any subsidy, EUR. */
@@ -38,6 +44,32 @@ export interface PackageAppraisalResult {
   appraisal: PackageAppraisal;
 }
 
+type EnergySavingsInput = Pick<
+  PackageAppraisalInput,
+  | "baselineCarriers"
+  | "packageCarriers"
+  | "gasTariffEurPerKwh"
+  | "electricityTariffEurPerKwh"
+>;
+
+/**
+ * The Financial API accepts one scalar kWh value and prices it with the
+ * electricity curve. Value gas and grid-electricity deltas separately, then
+ * convert the net EUR savings into electricity-equivalent kWh.
+ */
+function financialEnergySavings(input: EnergySavingsInput) {
+  const { baselineCarriers, packageCarriers } = input;
+  const canUseCarrierPricing =
+    baselineCarriers !== undefined && packageCarriers !== undefined;
+  const savings = canUseCarrierPricing
+    ? computeCarrierFinancialEnergySavings(baselineCarriers, packageCarriers, {
+        gasTariffEurPerKwh: input.gasTariffEurPerKwh,
+        electricityReferencePriceEurPerKwh: input.electricityTariffEurPerKwh,
+      })
+    : { annualSavingsEur: 0, electricityEquivalentKwh: 0 };
+  return { canUseCarrierPricing, ...savings };
+}
+
 export async function appraisePackage(
   input: PackageAppraisalInput,
 ): Promise<PackageAppraisalResult> {
@@ -56,17 +88,8 @@ export async function appraisePackage(
   const loanTerm = funding.financingType === "loan" ? funding.loan.duration : 0;
   const electricityReferencePriceEurPerKwh = input.electricityTariffEurPerKwh;
 
-  // The Financial API accepts one scalar kWh value and prices it with the
-  // electricity curve. Value gas and grid-electricity deltas separately, then
-  // convert the net EUR savings into electricity-equivalent kWh.
-  const canUseCarrierPricing =
-    baselineCarriers !== undefined && packageCarriers !== undefined;
-  const { annualSavingsEur, electricityEquivalentKwh } = canUseCarrierPricing
-    ? computeCarrierFinancialEnergySavings(baselineCarriers, packageCarriers, {
-        gasTariffEurPerKwh,
-        electricityReferencePriceEurPerKwh,
-      })
-    : { annualSavingsEur: 0, electricityEquivalentKwh: 0 };
+  const { canUseCarrierPricing, annualSavingsEur, electricityEquivalentKwh } =
+    financialEnergySavings(input);
 
   audit?.debug(
     "financial",
@@ -160,5 +183,77 @@ export async function appraisePackage(
       breakEvenInvestment: mapped.breakEvenInvestment,
       cashFlowData: mapped.cashFlowData,
     },
+  };
+}
+
+export type BreakEvenInput = EnergySavingsInput &
+  Pick<
+    PackageAppraisalInput,
+    "annualMaintenanceCost" | "projectLifetime" | "auditCtx"
+  >;
+
+/** Break-even investment of a package, from the savings an appraisal would use. */
+export async function estimateBreakEven(
+  input: BreakEvenInput,
+): Promise<BreakEvenEstimate> {
+  const { annualMaintenanceCost, projectLifetime, auditCtx } = input;
+  const audit = auditCtx ? auditLog : undefined;
+  const { canUseCarrierPricing, annualSavingsEur, electricityEquivalentKwh } =
+    financialEnergySavings(input);
+
+  // The lineage view builds its energy cost step from this event.
+  audit?.debug(
+    "financial",
+    "financial.savings.computed",
+    {
+      canUseCarrierPricing,
+      baselineCarrierBreakdown: input.baselineCarriers,
+      scenarioCarrierBreakdown: input.packageCarriers,
+      annualSavingsEur,
+      electricityEquivalentKwh,
+      gasTariffEurPerKwh: input.gasTariffEurPerKwh,
+      electricityReferencePriceEurPerKwh: input.electricityTariffEurPerKwh,
+    },
+    auditCtx,
+  );
+
+  const skipReason = !canUseCarrierPricing
+    ? "missing-carrier-breakdown"
+    : electricityEquivalentKwh <= 0
+      ? "non-positive-savings"
+      : undefined;
+  if (skipReason) {
+    audit?.warn(
+      "financial",
+      "financial.risk.skipped",
+      { reason: skipReason, electricityEquivalentKwh },
+      auditCtx,
+    );
+    return { kind: "skipped", reason: skipReason, annualMaintenanceCost };
+  }
+
+  const request = {
+    annual_energy_savings: electricityEquivalentKwh,
+    annual_maintenance_cost: annualMaintenanceCost,
+    electricity_tariff_eur_per_kwh: input.electricityTariffEurPerKwh,
+    project_lifetime: projectLifetime,
+  };
+  audit?.debug(
+    "financial",
+    "financial.break_even.request",
+    { request },
+    auditCtx,
+  );
+
+  const response = await financial.estimateBreakEvenInvestment(request);
+  const investment = toPercentileData(response.break_even_investment);
+  if (!investment) {
+    throw new Error("The break-even investment could not be calculated.");
+  }
+  return {
+    kind: "estimated",
+    investment,
+    projectLifetime,
+    annualMaintenanceCost,
   };
 }

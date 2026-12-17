@@ -191,20 +191,23 @@ interface MeasureCostRowProps {
   measureId: RenovationMeasureId;
   name: string;
   isEstimating: boolean;
+  fields: readonly CostField[];
 }
 
 function MeasureCostRow({
   measureId,
   name,
   isEstimating,
+  fields,
 }: MeasureCostRowProps) {
   const { state, dispatch } = useHomeAssistant();
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const costs = resolveMeasureCosts(measureId, state);
+  const showsInvestment = fields.includes("investment");
   // Details explain the estimate only; a typed cost has no such basis.
   const estimate: MeasureCost | undefined =
-    costs.investment.source === "estimate"
+    showsInvestment && costs.investment.source === "estimate"
       ? measureEstimate(measureId, state)
       : undefined;
   const unit = estimate?.unit ?? null;
@@ -269,7 +272,9 @@ function MeasureCostRow({
             </Box>
           </Group>
         </Grid.Col>
-        <Grid.Col span={AMOUNT_SPAN}>{amountCell("investment")}</Grid.Col>
+        {showsInvestment && (
+          <Grid.Col span={AMOUNT_SPAN}>{amountCell("investment")}</Grid.Col>
+        )}
         {hasMaintainedMeasure([measureId]) && (
           <Grid.Col span={AMOUNT_SPAN}>
             {amountCell("annualMaintenance")}
@@ -367,6 +372,7 @@ interface PackageCostRowProps {
   isEstimating: boolean;
   estimateError: string | undefined;
   onRetry: () => void;
+  fields: readonly CostField[];
 }
 
 function PackageCostRow({
@@ -375,6 +381,7 @@ function PackageCostRow({
   isEstimating,
   estimateError,
   onRetry,
+  fields,
 }: PackageCostRowProps) {
   const { state, dispatch } = useHomeAssistant();
   const floorArea = state.building.floorArea;
@@ -382,8 +389,9 @@ function PackageCostRow({
   const costs = resolvePackageCosts(pkg, state);
   const { investment, annualMaintenance } = costs;
   const quote = state.packageQuotes[pkg.id];
+  const showsInvestment = fields.includes("investment");
   const investmentWarning =
-    investment.value !== null && floorArea !== null
+    showsInvestment && investment.value !== null && floorArea !== null
       ? checkCapexPerSqm(investment.value, floorArea)
       : { warning: false, message: "" };
 
@@ -403,21 +411,23 @@ function PackageCostRow({
             </Text>
           )}
         </Grid.Col>
-        <Grid.Col span={AMOUNT_SPAN}>
-          <PackageTotal
-            field="investment"
-            owner={pkg.label}
-            amount={investment}
-            hasQuote={quote?.investment !== undefined}
-            isEstimating={isEstimating}
-            onChange={setQuote("investment")}
-            error={
-              investment.value === null || investment.value <= 0
-                ? "Enter a positive value."
-                : undefined
-            }
-          />
-        </Grid.Col>
+        {showsInvestment && (
+          <Grid.Col span={AMOUNT_SPAN}>
+            <PackageTotal
+              field="investment"
+              owner={pkg.label}
+              amount={investment}
+              hasQuote={quote?.investment !== undefined}
+              isEstimating={isEstimating}
+              onChange={setQuote("investment")}
+              error={
+                investment.value === null || investment.value <= 0
+                  ? "Enter a positive value."
+                  : undefined
+              }
+            />
+          </Grid.Col>
+        )}
         <Grid.Col span={AMOUNT_SPAN}>
           <PackageTotal
             field="annualMaintenance"
@@ -435,7 +445,7 @@ function PackageCostRow({
         </Grid.Col>
       </Grid>
 
-      {estimateError && !hasAssessableCosts(costs) && (
+      {estimateError && !hasAssessableCosts(costs, fields) && (
         <ErrorAlert
           color="yellow"
           title="We couldn't estimate the costs"
@@ -459,15 +469,15 @@ function PackageCostRow({
 }
 
 /** Names the measure rows, and from `sm` up the amount columns. */
-function ColumnHeadings() {
+function ColumnHeadings({ fields }: { fields: readonly CostField[] }) {
   return (
     <Grid gutter="sm" align="end">
       <Grid.Col span={NAME_SPAN}>
         <MetricEyebrow>Measure</MetricEyebrow>
       </Grid.Col>
-      {Object.values(FIELDS).map(({ conceptId }) => (
-        <Grid.Col key={conceptId} span={AMOUNT_SPAN} visibleFrom="sm">
-          <ConceptLabel conceptId={conceptId} size="xs" />
+      {fields.map((field) => (
+        <Grid.Col key={field} span={AMOUNT_SPAN} visibleFrom="sm">
+          <ConceptLabel conceptId={FIELDS[field].conceptId} size="xs" />
         </Grid.Col>
       ))}
     </Grid>
@@ -476,11 +486,14 @@ function ColumnHeadings() {
 
 interface PackageCostEditorProps extends PackageCostEstimation {
   selectedPackages: RenovationPackage[];
+  /** The amounts the chosen analysis needs. */
+  fields: readonly CostField[];
 }
 
 /** Costs of the selected packages: one row per measure, then one per package. */
 export function PackageCostEditor({
   selectedPackages,
+  fields,
   estimatingIds,
   errorsById,
   retry,
@@ -490,13 +503,17 @@ export function PackageCostEditor({
 
   if (selectedPackages.length === 0) return null;
 
+  const showsInvestment = fields.includes("investment");
+  // Without the investment, a measure that needs no maintenance has no amount.
   const measureIds = [
     ...new Set(selectedPackages.flatMap((pkg) => pkg.measureIds)),
-  ];
+  ].filter((measureId) => showsInvestment || hasMaintainedMeasure([measureId]));
   const measureName = (measureId: RenovationMeasureId) =>
     renovation.getMeasure(measureId)?.name ?? measureId;
   // Named until the user enters the investment the lookup could not price.
-  const unpricedMeasureIds = unpricedMeasures(measureIds, state);
+  const unpricedMeasureIds = showsInvestment
+    ? unpricedMeasures(measureIds, state)
+    : [];
   const estimatingPackages = selectedPackages.filter((pkg) =>
     estimatingIds.has(pkg.id),
   );
@@ -529,7 +546,7 @@ export function PackageCostEditor({
           </Alert>
         )}
 
-        <ColumnHeadings />
+        {measureIds.length > 0 && <ColumnHeadings fields={fields} />}
 
         {measureIds.map((measureId) => (
           <MeasureCostRow
@@ -539,6 +556,7 @@ export function PackageCostEditor({
             isEstimating={estimatingPackages.some((pkg) =>
               pkg.measureIds.includes(measureId),
             )}
+            fields={fields}
           />
         ))}
 
@@ -565,6 +583,7 @@ export function PackageCostEditor({
               isEstimating={estimatingIds.has(pkg.id)}
               estimateError={errorsById[pkg.id]}
               onRetry={() => retry(pkg.id)}
+              fields={fields}
             />
           ))}
         </Stack>

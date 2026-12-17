@@ -2,7 +2,11 @@
  * Reducer for the Home Renovation Assistant wizard state.
  */
 
-import { PACKAGE_SELECTION_MAX, PROJECT_LIFETIME_DEFAULT } from "../constants";
+import {
+  ANALYSIS_LEVEL_DEFAULT,
+  PACKAGE_SELECTION_MAX,
+  PROJECT_LIFETIME_DEFAULT,
+} from "../constants";
 import { DEFAULT_FUNDING_OPTIONS } from "../../../constants/funding";
 import { hasAnyQuote, withQuote } from "../services/packageCosts";
 import type {
@@ -72,12 +76,14 @@ export const initialState: HomeAssistantState = {
   electricityTariffOverrideEurPerKwh: null,
   suggestedPackages: [],
   selectedPackageIds: [],
+  analysisLevel: ANALYSIS_LEVEL_DEFAULT,
   measureQuotes: {},
   packageQuotes: {},
   packageCostEstimates: {},
   quotesNeedReview: false,
   scenarios: [],
   financialResults: {} as Record<string, never>,
+  breakEvenEstimates: {} as Record<string, never>,
   selectedPersona: "cost-optimization",
   mcdaRanking: null,
   isEstimating: false,
@@ -93,6 +99,7 @@ export const initialState: HomeAssistantState = {
 const clearedEvaluationResults = {
   scenarios: [] as HomeAssistantState["scenarios"],
   financialResults: {} as Record<string, never>,
+  breakEvenEstimates: {} as Record<string, never>,
   mcdaRanking: null,
 } as const;
 
@@ -102,6 +109,7 @@ const clearedEvaluationResults = {
  */
 const clearedFinancialResults = {
   financialResults: {} as Record<string, never>,
+  breakEvenEstimates: {} as Record<string, never>,
   mcdaRanking: null,
 } as const;
 
@@ -285,6 +293,13 @@ export function homeAssistantReducer(
     case "DISMISS_QUOTE_REVIEW":
       return { ...state, quotesNeedReview: false };
 
+    case "SET_ANALYSIS_LEVEL":
+      return {
+        ...state,
+        analysisLevel: action.level,
+        ...clearedFinancialResults,
+      };
+
     // ─────────────────────────────────────────────────────────────────────────
     // Funding Options
     // ─────────────────────────────────────────────────────────────────────────
@@ -339,6 +354,7 @@ export function homeAssistantReducer(
         ...state,
         scenarios: action.scenarios,
         financialResults: action.financial,
+        breakEvenEstimates: action.breakEven,
         isEvaluating: false,
         error: null,
       };

@@ -385,6 +385,15 @@ export type PackageAppraisal =
   | AppraisedPackage
   | { kind: "skipped"; reason: AppraisalSkipReason };
 
+/** Break-even investment of a package, estimated without an investment cost. */
+export type BreakEvenEstimate = { annualMaintenanceCost: number } & (
+  | { kind: "estimated"; investment: PercentileData; projectLifetime: number }
+  | {
+      kind: "skipped";
+      reason: Exclude<AppraisalSkipReason, "fully-subsidized">;
+    }
+);
+
 /** Financial results for one renovation package; the baseline has none. */
 export interface FinancialResults {
   // From POST /arv

@@ -2,12 +2,16 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { FundingOptions } from "../../../src/types/renovation";
 import type { RiskAssessmentRequest } from "../../../src/types/financial";
 
-const { mockAssessRisk } = vi.hoisted(() => ({
+const { mockAssessRisk, mockEstimateBreakEven } = vi.hoisted(() => ({
   mockAssessRisk: vi.fn(),
+  mockEstimateBreakEven: vi.fn(),
 }));
 
 vi.mock("../../../src/api", () => ({
-  financial: { assessRisk: mockAssessRisk },
+  financial: {
+    assessRisk: mockAssessRisk,
+    estimateBreakEvenInvestment: mockEstimateBreakEven,
+  },
 }));
 
 import {
@@ -16,6 +20,7 @@ import {
 } from "../../../src/services/carrierSavingsService";
 import {
   appraisePackage,
+  estimateBreakEven,
   type PackageAppraisalInput,
 } from "../../../src/services/packageAppraisal";
 
@@ -204,4 +209,52 @@ describe("appraisePackage", () => {
       expect(result.appraisal).toEqual({ kind: "skipped", reason });
     },
   );
+});
+
+describe("estimateBreakEven", () => {
+  const breakEven = { P10: 5100, P50: 8200, P90: 11700 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAssessRisk.mockResolvedValue({
+      results: { equity: schemeResultStub },
+      metadata: {},
+    });
+    mockEstimateBreakEven.mockResolvedValue({
+      break_even_investment: breakEven,
+      metadata: {},
+    });
+  });
+
+  test("asks with the savings an appraisal would send, and no investment", async () => {
+    await appraisePackage(baseInput);
+    const appraisalRequest = mockAssessRisk.mock.calls[0][0];
+
+    const estimate = await estimateBreakEven(baseInput);
+
+    expect(mockEstimateBreakEven).toHaveBeenCalledWith({
+      annual_energy_savings: appraisalRequest.annual_energy_savings,
+      annual_maintenance_cost: appraisalRequest.annual_maintenance_cost,
+      electricity_tariff_eur_per_kwh:
+        appraisalRequest.electricity_tariff_eur_per_kwh,
+      project_lifetime: appraisalRequest.project_lifetime,
+    });
+    expect(estimate).toMatchObject({
+      kind: "estimated",
+      investment: breakEven,
+    });
+  });
+
+  test("skips a package that saves no energy cost, without calling the service", async () => {
+    const estimate = await estimateBreakEven({
+      ...baseInput,
+      packageCarriers: { naturalGasKwh: 13000, gridElectricityKwh: 1000 },
+    });
+
+    expect(mockEstimateBreakEven).not.toHaveBeenCalled();
+    expect(estimate).toMatchObject({
+      kind: "skipped",
+      reason: "non-positive-savings",
+    });
+  });
 });

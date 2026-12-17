@@ -77,11 +77,12 @@ export type AuditPayloads = {
     electricityEquivalentKwh: number;
     gasTariffEurPerKwh: number;
     electricityReferencePriceEurPerKwh: number;
-    renovationCost: number;
-    subsidyAmount: number;
-    effectiveCost: number;
-    loanAmount: number;
-    loanTerm: number;
+    // Absent in the break-even analysis, which has no investment.
+    renovationCost?: number;
+    subsidyAmount?: number;
+    effectiveCost?: number;
+    loanAmount?: number;
+    loanTerm?: number;
   }>;
   "financial.risk.skipped": Open<{ reason: AppraisalSkipReason }>;
   "financial.scenario.end": Open<{
