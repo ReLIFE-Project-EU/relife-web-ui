@@ -22,8 +22,12 @@ import {
 import { surfaceAreasFromBui } from "../utils/archetypeModifier";
 import { getCountryCode } from "../utils/countries";
 import type { EstimatePackageCostsResult, IFinancialService } from "./types";
-import type { MeasureCost, RenovationMeasureId } from "../types/renovation";
-import type { RenovationActionCosts } from "../types/financial";
+import type {
+  MeasureCost,
+  MeasurePriceDetails,
+  RenovationMeasureId,
+} from "../types/renovation";
+import type { PriceDetails, RenovationActionCosts } from "../types/financial";
 
 /** Which costs a lookup retrieves. */
 export interface CostParts {
@@ -128,5 +132,21 @@ function toMeasureCost(
     unitPrice: investment?.unit_price ?? null,
     unit: investment?.unit ?? null,
     cost: investment?.cost ?? null,
+    ...(investment?.price_details && {
+      priceDetails: toMeasurePriceDetails(investment.price_details),
+    }),
+  };
+}
+
+function toMeasurePriceDetails(details: PriceDetails): MeasurePriceDetails {
+  return {
+    method: details.method,
+    limitations: details.limitations,
+    prices: details.prices.map((price) => ({
+      unitPrice: price.unit_price,
+      material: price.material,
+      source: price.source,
+      sourceUrl: price.source_url,
+    })),
   };
 }

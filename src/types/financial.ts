@@ -207,6 +207,24 @@ export interface CapexBreakdownRow {
   /** Area (m²) or capacity (kW) priced; null when `unit` is "EUR". */
   quantity: number | null;
   cost: number;
+  /** Absent on Financial versions that predate price details. */
+  price_details?: PriceDetails;
+}
+
+/** One reference price behind a unit price, in the unit of its row. */
+export interface ListedPrice {
+  unit_price: number;
+  material: string | null;
+  source: string | null;
+  /** Present only when the source has a single link. */
+  source_url?: string;
+}
+
+/** How a unit price was derived; codes stay open so newer ones still render. */
+export interface PriceDetails {
+  method: string;
+  limitations: string[];
+  prices: ListedPrice[];
 }
 
 /** Request for POST /renovation-costs; each country sent requests that part. */

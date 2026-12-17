@@ -511,6 +511,52 @@ export const simulationLocationSourceLabels = {
   catalogue: "Reference building location",
 } as const;
 
+/** Fixed labels of the details behind a measure's unit price. */
+export const priceDetailLabels = {
+  method: "Pricing method",
+  material: "Material",
+  source: "Source",
+  unknownSource: "Unknown",
+  show: "Show price details",
+  hide: "Hide price details",
+} as const;
+
+/** Keyed by the Financial API's pricing method codes. */
+export const pricingMethodLabels = {
+  single_price: "Single price",
+  average: "Average",
+} as const;
+
+/** Shown for a method code this glossary does not list. */
+export const UNFAMILIAR_PRICING_METHOD_LABEL = "Other";
+
+/** Keyed by the Financial API's pricing limitation codes. */
+export const pricingLimitationLabels = {
+  material_not_matched: {
+    subject: priceDetailLabels.material,
+    detail: "Requested material not available",
+  },
+  target_u_value_not_priced: {
+    subject: "Target U-value",
+    detail: "Not used in pricing",
+  },
+  proportional_to_capacity: {
+    subject: "Capacity",
+    detail: "Priced in proportion",
+  },
+} as const;
+
+/** Shown once when any limitation code is not listed in this glossary. */
+export const UNFAMILIAR_PRICING_LIMITATION_LABEL = "Other limitation applies";
+
+/** The entry for an API code, or undefined for one the map does not list. */
+export function labelForCode<Labels extends object>(
+  labels: Labels,
+  code: string,
+): Labels[keyof Labels] | undefined {
+  return Object.hasOwn(labels, code) ? labels[code as keyof Labels] : undefined;
+}
+
 export const climateZoneLabels = {
   dry: "Dry most of the year",
   "hot-dry-summer": "Hot, dry summers",

@@ -187,6 +187,23 @@ export interface MeasureCost {
   unitPrice: number | null;
   unit: CapexPriceUnit | null;
   cost: number | null;
+  /** Absent when the measure is unpriced or the API sent no details. */
+  priceDetails?: MeasurePriceDetails;
+}
+
+/** One reference price behind a measure's unit price. */
+export interface MeasurePrice {
+  unitPrice: number;
+  material: string | null;
+  source: string | null;
+  sourceUrl?: string;
+}
+
+/** How a measure's unit price was derived, as API codes, and from which prices. */
+export interface MeasurePriceDetails {
+  method: string;
+  limitations: string[];
+  prices: MeasurePrice[];
 }
 
 export type PackageFinancialInputsById = Record<string, PackageFinancialInput>;
