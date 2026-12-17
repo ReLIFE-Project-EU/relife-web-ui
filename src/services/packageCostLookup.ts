@@ -126,12 +126,14 @@ function toMeasureCost(
   costs: RenovationActionCosts | undefined,
 ): MeasureCost {
   const investment = costs?.investment;
+  const annualMaintenanceCost = costs?.annual_maintenance_cost;
   return {
     measureId,
     quantity: investment?.quantity ?? null,
     unitPrice: investment?.unit_price ?? null,
     unit: investment?.unit ?? null,
     cost: investment?.cost ?? null,
+    ...(typeof annualMaintenanceCost === "number" && { annualMaintenanceCost }),
     ...(investment?.price_details && {
       priceDetails: toMeasurePriceDetails(investment.price_details),
     }),

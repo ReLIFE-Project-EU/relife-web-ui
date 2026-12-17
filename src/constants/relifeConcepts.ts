@@ -511,6 +511,13 @@ export const simulationLocationSourceLabels = {
   catalogue: "Reference building location",
 } as const;
 
+/** Who supplied a cost; "mixed" is a total of both kinds. */
+export const costSourceLabels = {
+  user: "Your value",
+  estimate: "Estimate",
+  mixed: "Mixed",
+} as const;
+
 /** Fixed labels of the details behind a measure's unit price. */
 export const priceDetailLabels = {
   method: "Pricing method",

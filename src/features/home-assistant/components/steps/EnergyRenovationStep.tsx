@@ -20,10 +20,12 @@ import { EnergyMixDisplay, EPCDisplay } from "../energy";
 import {
   FundingOptions,
   MeasureSelector,
+  PackageCostEditor,
   PackageSelector,
   areSelectedPackagesReady,
 } from "../renovation";
 import { ErrorAlert, StepNavigation } from "../shared";
+import { toPackageFinancialInputs } from "../../services/packageCosts";
 
 export function EnergyRenovationStep() {
   const { state, dispatch, gasTariff, electricityTariff } = useHomeAssistant();
@@ -40,7 +42,9 @@ export function EnergyRenovationStep() {
   }, [simulatedBui, state.renovation.selectedMeasures]);
   const suggestedPackages = state.suggestedPackages;
   const selectedPackageIds = state.selectedPackageIds;
-  const packageFinancialInputs = state.packageFinancialInputs;
+  const selectedPackages = suggestedPackages.filter((pkg) =>
+    selectedPackageIds.includes(pkg.id),
+  );
   const floorArea = state.building.floorArea || 100;
 
   // Identify unsupported measures that are selected (if any)
@@ -51,13 +55,10 @@ export function EnergyRenovationStep() {
   const isUnusableEstimation =
     state.estimation?.diagnostic?.level === "unusable";
   const canEvaluate =
-    !isUnusableEstimation &&
-    areSelectedPackagesReady(selectedPackageIds, packageFinancialInputs);
+    !isUnusableEstimation && areSelectedPackagesReady(selectedPackages, state);
 
-  // Single source of the cost-estimation pre-pass; PackageSelector is rendered
-  // here, so this keeps exactly one hook instance / effect.
-  const { estimatingIds, errorsById, retry } = usePackageCostEstimation();
-  const isEstimatingCosts = estimatingIds.size > 0;
+  const costEstimation = usePackageCostEstimation();
+  const isEstimatingCosts = costEstimation.estimatingIds.size > 0;
 
   useEffect(() => {
     const nextPackages = renovation.suggestPackages(selectedMeasures);
@@ -106,10 +107,6 @@ export function EnergyRenovationStep() {
     );
 
     try {
-      const selectedPackages = suggestedPackages.filter((pkg) =>
-        selectedPackageIds.includes(pkg.id),
-      );
-
       const scenarios = await withLoading(
         renovation.evaluateScenarios(
           state.building,
@@ -126,7 +123,10 @@ export function EnergyRenovationStep() {
           scenarios,
           fundingOptions: state.funding,
           floorArea,
-          packageFinancialInputs: state.packageFinancialInputs,
+          packageFinancialInputs: toPackageFinancialInputs(
+            selectedPackages,
+            state,
+          ),
           building: state.building,
           financialAssumptions: {
             gasTariffEurPerKwh: gasTariff.eurPerKwh,
@@ -209,11 +209,13 @@ export function EnergyRenovationStep() {
       )}
 
       {suggestedPackages.length > 0 ? (
-        <PackageSelector
-          estimatingIds={estimatingIds}
-          errorsById={errorsById}
-          retry={retry}
-        />
+        <>
+          <PackageSelector />
+          <PackageCostEditor
+            selectedPackages={selectedPackages}
+            {...costEstimation}
+          />
+        </>
       ) : selectedMeasures.length > 0 ? (
         <Alert color="yellow" icon={<IconInfoCircle size={16} />}>
           Select at least one supported measure to continue.

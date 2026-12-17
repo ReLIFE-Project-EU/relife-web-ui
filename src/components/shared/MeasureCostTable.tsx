@@ -2,45 +2,15 @@ import { ActionIcon, Table } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { Fragment, useState } from "react";
 import { priceDetailLabels } from "../../constants/relifeConcepts";
-import type { CapexPriceUnit } from "../../types/financial";
 import type { MeasureCost, RenovationMeasureId } from "../../types/renovation";
 import { formatCurrency } from "../../utils/formatters";
 import { ConceptLabel } from "./ConceptLabel";
+import { formatQuantity, formatUnitPrice } from "./measureCostFormat";
 import { MeasurePriceDetailsPanel } from "./MeasurePriceDetailsPanel";
 
 const EMPTY_CELL = "—";
 const COLUMN_COUNT = 5;
 const TOGGLE_COLUMN_WIDTH = 36;
-
-const quantityFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 1,
-});
-const unitPriceFormatter = new Intl.NumberFormat(undefined, {
-  maximumFractionDigits: 2,
-});
-
-/** Unit a quantity is shown in; a PV array is sized in kWp. */
-function quantityUnit(
-  unit: CapexPriceUnit,
-  measureId: RenovationMeasureId,
-): string {
-  if (unit === "EUR/m2") return "m²";
-  return measureId === "pv" ? "kWp" : "kW";
-}
-
-function formatUnitPrice(
-  unitPrice: number,
-  unit: CapexPriceUnit,
-  measureId: RenovationMeasureId,
-): string {
-  if (unit === "EUR") return formatCurrency(unitPrice);
-  return `${unitPriceFormatter.format(unitPrice)} €/${quantityUnit(unit, measureId)}`;
-}
-
-function formatQuantity(row: MeasureCost): string {
-  if (row.quantity === null || row.unit === null) return EMPTY_CELL;
-  return `${quantityFormatter.format(row.quantity)} ${quantityUnit(row.unit, row.measureId)}`;
-}
 
 interface MeasureCostTableProps {
   rows: MeasureCost[];
@@ -107,7 +77,9 @@ export function MeasureCostTable({ rows, measureName }: MeasureCostTableProps) {
                     )}
                   </Table.Td>
                   <Table.Td>{measureName(measureId)}</Table.Td>
-                  <Table.Td ta="right">{formatQuantity(row)}</Table.Td>
+                  <Table.Td ta="right">
+                    {formatQuantity(row) ?? EMPTY_CELL}
+                  </Table.Td>
                   <Table.Td ta="right">
                     {row.unitPrice === null || unit === null
                       ? EMPTY_CELL

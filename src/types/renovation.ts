@@ -169,14 +169,6 @@ export interface RenovationPackage {
 export interface PackageFinancialInput {
   capex: number | null;
   annualMaintenanceCost: number | null;
-  /** True while capex still holds the EU reference-data estimate (cleared on manual edit). */
-  capexAutoEstimated?: boolean;
-  /** True while maintenance still holds the EU reference-data estimate (cleared on manual edit). */
-  opexAutoEstimated?: boolean;
-  /** Per-measure rows behind the estimated capex. */
-  measureCosts?: MeasureCost[];
-  /** Measures the reference data has no investment price for. */
-  unpricedMeasureIds?: RenovationMeasureId[];
 }
 
 /** How a measure's estimated cost is built; null fields mean it was not priced. */
@@ -187,6 +179,8 @@ export interface MeasureCost {
   unitPrice: number | null;
   unit: CapexPriceUnit | null;
   cost: number | null;
+  /** Absent when not looked up or the measure needs no maintenance. */
+  annualMaintenanceCost?: number;
   /** Absent when the measure is unpriced or the API sent no details. */
   priceDetails?: MeasurePriceDetails;
 }

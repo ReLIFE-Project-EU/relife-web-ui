@@ -1,30 +1,20 @@
 import { PACKAGE_SELECTION_MAX } from "../../constants";
-import type {
-  PackageFinancialInput,
-  PackageFinancialInputsById,
-} from "../../context/types";
-
-export function hasValidPackageFinancialInput(
-  input: PackageFinancialInput | undefined,
-): boolean {
-  return (
-    input !== undefined &&
-    input.capex !== null &&
-    input.capex > 0 &&
-    input.annualMaintenanceCost !== null &&
-    input.annualMaintenanceCost >= 0
-  );
-}
+import type { RenovationPackage } from "../../context/types";
+import {
+  hasAssessableCosts,
+  resolvePackageCosts,
+  type CostInputs,
+} from "../../services/packageCosts";
 
 export function areSelectedPackagesReady(
-  selectedPackageIds: string[],
-  packageFinancialInputs: PackageFinancialInputsById,
+  selectedPackages: RenovationPackage[],
+  costInputs: CostInputs,
 ): boolean {
   return (
-    selectedPackageIds.length > 0 &&
-    selectedPackageIds.length <= PACKAGE_SELECTION_MAX &&
-    selectedPackageIds.every((packageId) =>
-      hasValidPackageFinancialInput(packageFinancialInputs[packageId]),
+    selectedPackages.length > 0 &&
+    selectedPackages.length <= PACKAGE_SELECTION_MAX &&
+    selectedPackages.every((pkg) =>
+      hasAssessableCosts(resolvePackageCosts(pkg, costInputs)),
     )
   );
 }

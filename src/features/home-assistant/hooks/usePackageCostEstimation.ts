@@ -1,13 +1,12 @@
 /**
- * Auto-estimates each selected package's CAPEX/OPEX from the EU reference-data
- * lookup once, when its cost fields are still empty, then pre-fills them (the
- * user can override). A package with an unpriced measure keeps its investment
- * empty. Keeps the fetching/effects out of the presentational selector.
+ * Looks up each selected package's reference costs once and stores them as its
+ * estimate. Amounts the user typed are kept apart, so a lookup never replaces
+ * them. Keeps the fetching/effects out of the presentational components.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lookupPackageCosts } from "../../../services/packageCostLookup";
-import { hasMaintainedMeasure } from "../../../services/renovationActions";
+import type { MeasureCost } from "../../../types/renovation";
 import { useHomeAssistant } from "./useHomeAssistant";
 import { useHomeAssistantServices } from "./useHomeAssistantServices";
 
@@ -20,8 +19,15 @@ export interface PackageCostEstimation {
   retry: (packageId: string) => void;
 }
 
-function roundOrNull(value: number | null): number | null {
-  return value === null ? null : Math.round(value);
+/** Whole euros, so the rows shown add up to the package total. */
+function roundedAmounts(row: MeasureCost): MeasureCost {
+  return {
+    ...row,
+    cost: row.cost === null ? null : Math.round(row.cost),
+    ...(row.annualMaintenanceCost !== undefined && {
+      annualMaintenanceCost: Math.round(row.annualMaintenanceCost),
+    }),
+  };
 }
 
 export function usePackageCostEstimation(): PackageCostEstimation {
@@ -37,8 +43,17 @@ export function usePackageCostEstimation(): PackageCostEstimation {
   // a package is deselected so re-selecting estimates again.
   const attemptedRef = useRef<Set<string>>(new Set());
 
-  const { selectedPackageIds, suggestedPackages, packageFinancialInputs } =
-    state;
+  // False once the step is left, so a late result is not stored for a home
+  // that may have changed since.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const { selectedPackageIds, suggestedPackages, packageCostEstimates } = state;
 
   // Narrow inputs the estimate actually consumes, so unrelated building edits
   // don't recreate the callback (and re-run the effect).
@@ -75,12 +90,11 @@ export function usePackageCostEstimation(): PackageCostEstimation {
           { financial },
         );
 
+        if (!mountedRef.current) return;
         dispatch({
           type: "SET_PACKAGE_COST_ESTIMATE",
           packageId,
-          capex: roundOrNull(result.capex),
-          annualMaintenanceCost: roundOrNull(result.annualMaintenanceCost),
-          measureCosts: result.measureCosts,
+          measureCosts: result.measureCosts.map(roundedAmounts),
           unpricedMeasureIds: result.unpricedMeasureIds,
         });
       } catch (error) {
@@ -120,26 +134,8 @@ export function usePackageCostEstimation(): PackageCostEstimation {
     }
 
     for (const packageId of selectedPackageIds) {
-      const input = packageFinancialInputs[packageId];
-      if (!input) continue;
-
-      // Once the user has entered a CAPEX, a prior estimation error is moot.
-      if (errorsById[packageId] && input.capex !== null) {
-        clearError(packageId);
-        continue;
-      }
-
-      // With no maintained measure the maintenance cost is already settled.
-      const pkg = suggestedPackages.find((p) => p.id === packageId);
-      const maintenanceSettled =
-        pkg !== undefined && !hasMaintainedMeasure(pkg.measureIds);
-      const needsEstimate =
-        input.capex === null &&
-        (input.annualMaintenanceCost === null || maintenanceSettled) &&
-        !input.capexAutoEstimated &&
-        !input.opexAutoEstimated;
       if (
-        needsEstimate &&
+        !packageCostEstimates[packageId] &&
         !attemptedRef.current.has(packageId) &&
         !errorsById[packageId] &&
         !inFlightRef.current.has(packageId)
@@ -150,8 +146,7 @@ export function usePackageCostEstimation(): PackageCostEstimation {
     }
   }, [
     selectedPackageIds,
-    suggestedPackages,
-    packageFinancialInputs,
+    packageCostEstimates,
     errorsById,
     estimate,
     clearError,

@@ -4,14 +4,12 @@
 
 import { PACKAGE_SELECTION_MAX, PROJECT_LIFETIME_DEFAULT } from "../constants";
 import { DEFAULT_FUNDING_OPTIONS } from "../../../constants/funding";
-import { hasMaintainedMeasure } from "../../../services/renovationActions";
-import type { RenovationPackage } from "../../../types/renovation";
+import { hasAnyQuote, withQuote } from "../services/packageCosts";
 import type {
   BuildingInfo,
   FundingOptions,
   HomeAssistantAction,
   HomeAssistantState,
-  PackageFinancialInputsById,
   RenovationSelections,
 } from "./types";
 
@@ -56,7 +54,7 @@ const initialBuilding: BuildingInfo = {
 
 const initialRenovation: RenovationSelections = {
   selectedMeasures: [],
-  // HRA prices each package individually (packageFinancialInputs); these
+  // HRA prices each package from its own quotes and estimates; these
   // shared fields are only consumed by PRA, so HRA leaves them unset.
   estimatedCapex: null,
   estimatedMaintenanceCost: null,
@@ -74,7 +72,10 @@ export const initialState: HomeAssistantState = {
   electricityTariffOverrideEurPerKwh: null,
   suggestedPackages: [],
   selectedPackageIds: [],
-  packageFinancialInputs: {},
+  measureQuotes: {},
+  packageQuotes: {},
+  packageCostEstimates: {},
+  quotesNeedReview: false,
   scenarios: [],
   financialResults: {} as Record<string, never>,
   selectedPersona: "cost-optimization",
@@ -104,68 +105,12 @@ const clearedFinancialResults = {
   mcdaRanking: null,
 } as const;
 
-/** Maintenance cost before any estimate: zero when no measure needs maintenance. */
-function unestimatedMaintenanceCost(
-  packages: RenovationPackage[],
-  packageId: string,
-): number | null {
-  const pkg = packages.find((candidate) => candidate.id === packageId);
-  return pkg && !hasMaintainedMeasure(pkg.measureIds) ? 0 : null;
-}
-
-function createDefaultPackageFinancialInput(
-  packages: RenovationPackage[],
-  packageId: string,
-) {
-  // Costs start empty so the renovation step can auto-estimate them from the EU
-  // reference-data lookup; the user can override the pre-filled values.
-  return {
-    capex: null,
-    annualMaintenanceCost: unestimatedMaintenanceCost(packages, packageId),
-    capexAutoEstimated: false,
-    opexAutoEstimated: false,
-  };
-}
-
-function syncPackageFinancialInputs(
-  packages: RenovationPackage[],
-  currentInputs: PackageFinancialInputsById,
-): PackageFinancialInputsById {
-  return packages.reduce<PackageFinancialInputsById>((acc, { id }) => {
-    acc[id] =
-      currentInputs[id] ?? createDefaultPackageFinancialInput(packages, id);
-    return acc;
-  }, {});
-}
-
-/** Empties the costs estimated for the previous building; typed costs stay. */
-function forgetEstimatedCosts(
-  inputs: PackageFinancialInputsById,
-  packages: RenovationPackage[],
-): PackageFinancialInputsById {
-  return Object.fromEntries(
-    Object.entries(inputs).map(([packageId, input]) => [
-      packageId,
-      {
-        capex: input.capexAutoEstimated ? null : input.capex,
-        annualMaintenanceCost: input.opexAutoEstimated
-          ? unestimatedMaintenanceCost(packages, packageId)
-          : input.annualMaintenanceCost,
-        capexAutoEstimated: false,
-        opexAutoEstimated: false,
-      },
-    ]),
-  );
-}
-
-/** Drops everything derived from the previous building. */
+/** Drops everything derived from the previous building; typed costs stay. */
 function clearedForBuildingChange(state: HomeAssistantState) {
   return {
     estimation: null,
-    packageFinancialInputs: forgetEstimatedCosts(
-      state.packageFinancialInputs,
-      state.suggestedPackages,
-    ),
+    packageCostEstimates: {},
+    quotesNeedReview: state.quotesNeedReview || hasAnyQuote(state),
     ...clearedEvaluationResults,
   };
 }
@@ -268,7 +213,6 @@ export function homeAssistantReducer(
         },
         suggestedPackages: [],
         selectedPackageIds: [],
-        packageFinancialInputs: {},
         // Clear evaluation results when selections change
         ...clearedEvaluationResults,
       };
@@ -279,10 +223,6 @@ export function homeAssistantReducer(
         ...state,
         suggestedPackages: action.packages,
         selectedPackageIds: [],
-        packageFinancialInputs: syncPackageFinancialInputs(
-          action.packages,
-          state.packageFinancialInputs,
-        ),
         ...clearedEvaluationResults,
       };
     }
@@ -305,46 +245,45 @@ export function homeAssistantReducer(
       };
     }
 
-    case "SET_PACKAGE_FINANCIAL_INPUT": {
-      // A manual edit clears only the edited field's estimated provenance, so
-      // the other field (e.g. an estimated heating CAPEX) keeps its flag.
-      const estimatedFlag =
-        action.field === "capex" ? "capexAutoEstimated" : "opexAutoEstimated";
+    case "SET_MEASURE_QUOTE":
       return {
         ...state,
-        packageFinancialInputs: {
-          ...state.packageFinancialInputs,
-          [action.packageId]: {
-            ...(state.packageFinancialInputs[action.packageId] ??
-              createDefaultPackageFinancialInput(
-                state.suggestedPackages,
-                action.packageId,
-              )),
-            [action.field]: action.value,
-            [estimatedFlag]: false,
-          },
-        },
-        ...clearedEvaluationResults,
+        measureQuotes: withQuote(
+          state.measureQuotes,
+          action.measureId,
+          action.field,
+          action.value,
+        ),
+        ...clearedFinancialResults,
       };
-    }
 
-    case "SET_PACKAGE_COST_ESTIMATE": {
+    case "SET_PACKAGE_QUOTE":
       return {
         ...state,
-        packageFinancialInputs: {
-          ...state.packageFinancialInputs,
+        packageQuotes: withQuote(
+          state.packageQuotes,
+          action.packageId,
+          action.field,
+          action.value,
+        ),
+        ...clearedFinancialResults,
+      };
+
+    case "SET_PACKAGE_COST_ESTIMATE":
+      return {
+        ...state,
+        packageCostEstimates: {
+          ...state.packageCostEstimates,
           [action.packageId]: {
-            capex: action.capex,
-            annualMaintenanceCost: action.annualMaintenanceCost,
-            capexAutoEstimated: action.capex !== null,
-            opexAutoEstimated: action.annualMaintenanceCost !== null,
             measureCosts: action.measureCosts,
             unpricedMeasureIds: action.unpricedMeasureIds,
           },
         },
-        ...clearedEvaluationResults,
+        ...clearedFinancialResults,
       };
-    }
+
+    case "DISMISS_QUOTE_REVIEW":
+      return { ...state, quotesNeedReview: false };
 
     // ─────────────────────────────────────────────────────────────────────────
     // Funding Options

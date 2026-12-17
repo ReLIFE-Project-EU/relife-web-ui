@@ -1,4 +1,5 @@
 import type { EnergyTariffOverrides } from "../../../services/energyTariffService";
+import type { CostField, CostInputs } from "../services/packageCosts";
 /**
  * State and action types for the Home Renovation Assistant wizard.
  *
@@ -21,7 +22,6 @@ import type {
   LoanDetails,
   MCDARankingResult,
   MeasureCost,
-  PackageFinancialInputsById,
   RenovationPackage,
   RenovationMeasureId,
   RenovationScenario,
@@ -38,8 +38,6 @@ export type {
   FinancingType,
   FundingOptions,
   MCDARankingResult,
-  PackageFinancialInput,
-  PackageFinancialInputsById,
   PercentileData,
   RenovationPackage,
   RenovationMeasureId,
@@ -52,7 +50,7 @@ export type {
 // Complete State Shape
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface HomeAssistantState {
+export interface HomeAssistantState extends CostInputs {
   // Wizard control
   currentStep: 0 | 1 | 2;
 
@@ -69,7 +67,8 @@ export interface HomeAssistantState {
   electricityTariffOverrideEurPerKwh: number | null;
   suggestedPackages: RenovationPackage[];
   selectedPackageIds: string[];
-  packageFinancialInputs: PackageFinancialInputsById;
+  /** Set when the home changes after the user typed a cost. */
+  quotesNeedReview: boolean;
 
   // Screen 3 results
   scenarios: RenovationScenario[];
@@ -113,21 +112,26 @@ export type HomeAssistantAction =
       packages: RenovationPackage[];
     }
   | { type: "TOGGLE_PACKAGE"; packageId: string }
+  /** A null value removes the typed amount. */
   | {
-      type: "SET_PACKAGE_FINANCIAL_INPUT";
+      type: "SET_MEASURE_QUOTE";
+      measureId: RenovationMeasureId;
+      field: CostField;
+      value: number | null;
+    }
+  | {
+      type: "SET_PACKAGE_QUOTE";
       packageId: string;
-      field: "capex" | "annualMaintenanceCost";
+      field: CostField;
       value: number | null;
     }
   | {
       type: "SET_PACKAGE_COST_ESTIMATE";
       packageId: string;
-      /** Null when a measure has no reference price. */
-      capex: number | null;
-      annualMaintenanceCost: number | null;
       measureCosts: MeasureCost[];
       unpricedMeasureIds: RenovationMeasureId[];
     }
+  | { type: "DISMISS_QUOTE_REVIEW" }
 
   // Funding options
   | { type: "SET_FINANCING_TYPE"; financingType: FinancingType }
