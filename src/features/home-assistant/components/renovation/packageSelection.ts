@@ -1,5 +1,8 @@
 import { PACKAGE_SELECTION_MAX } from "../../constants";
-import type { RenovationPackage } from "../../context/types";
+import type {
+  RenovationMeasureId,
+  RenovationPackage,
+} from "../../context/types";
 import {
   hasAssessableCosts,
   resolvePackageCosts,
@@ -17,4 +20,13 @@ export function areSelectedPackagesReady(
       hasAssessableCosts(resolvePackageCosts(pkg, costInputs)),
     )
   );
+}
+
+/** A package's measures, or undefined when its label already names them. */
+export function packageMeasuresLine(
+  pkg: RenovationPackage,
+  measureName: (measureId: RenovationMeasureId) => string,
+): string | undefined {
+  const names = pkg.measureIds.map(measureName);
+  return names.join(" + ") === pkg.label ? undefined : names.join(", ");
 }

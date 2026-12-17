@@ -1,17 +1,18 @@
 import {
-  Alert,
-  Badge,
   Box,
   Button,
   Card,
   Group,
+  SimpleGrid,
   Stack,
   Text,
   Title,
 } from "@mantine/core";
+import { IconCircleCheck } from "@tabler/icons-react";
 import { PACKAGE_SELECTION_MAX } from "../../constants";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
+import { packageMeasuresLine } from "./packageSelection";
 
 export function PackageSelector() {
   const { state, dispatch } = useHomeAssistant();
@@ -22,61 +23,85 @@ export function PackageSelector() {
 
   return (
     <Stack gap="sm">
-      <Title order={5}>Renovation options to compare</Title>
+      <Group justify="space-between" align="baseline">
+        <Title order={4}>Renovation options to compare</Title>
+        <Text
+          size="sm"
+          fw={500}
+          c={selectionLimitReached ? undefined : "dimmed"}
+        >
+          {selectedPackageIds.length} of {PACKAGE_SELECTION_MAX} selected
+        </Text>
+      </Group>
       <Text size="sm" c="dimmed">
         Choose up to {PACKAGE_SELECTION_MAX} options for the results comparison.
       </Text>
 
-      {selectionLimitReached && (
-        <Alert variant="light" color="blue">
-          Deselect one to choose another.
-        </Alert>
-      )}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
+        {suggestedPackages.map((pkg) => {
+          const isSelected = selectedPackageIds.includes(pkg.id);
+          const measuresLine = packageMeasuresLine(
+            pkg,
+            (measureId) => renovation.getMeasure(measureId)?.name ?? measureId,
+          );
 
-      {suggestedPackages.map((pkg) => {
-        const isSelected = selectedPackageIds.includes(pkg.id);
-
-        return (
-          <Card
-            key={pkg.id}
-            withBorder
-            radius="md"
-            p="md"
-            bg={isSelected ? "green.0" : "gray.0"}
-          >
-            <Group justify="space-between" align="flex-start">
-              <Box>
-                <Group gap="xs" mb={4}>
-                  <Text fw={600}>{pkg.label}</Text>
-                  <Badge
-                    color={isSelected ? "green" : "gray"}
-                    variant={isSelected ? "filled" : "light"}
-                  >
-                    {isSelected ? "Selected" : "Available"}
-                  </Badge>
-                </Group>
-                <Text size="sm">
-                  Included measures:{" "}
-                  {pkg.measureIds
-                    .map((measureId) => renovation.getMeasure(measureId)?.name)
-                    .join(", ")}
-                </Text>
-              </Box>
-
-              <Button
-                variant={isSelected ? "light" : "outline"}
-                color={isSelected ? "green" : "gray"}
-                onClick={() =>
-                  dispatch({ type: "TOGGLE_PACKAGE", packageId: pkg.id })
-                }
-                disabled={!isSelected && selectionLimitReached}
+          return (
+            <Card
+              key={pkg.id}
+              withBorder
+              radius="md"
+              p={isSelected ? "calc(var(--mantine-spacing-md) - 1px)" : "md"}
+              style={{
+                borderColor: isSelected
+                  ? "var(--mantine-color-relife-7)"
+                  : undefined,
+                borderWidth: isSelected ? 2 : 1,
+              }}
+            >
+              <Group
+                justify="space-between"
+                align="center"
+                wrap="nowrap"
+                h="100%"
               >
-                {isSelected ? "Remove" : "Select"}
-              </Button>
-            </Group>
-          </Card>
-        );
-      })}
+                <Group gap="xs" wrap="nowrap" align="flex-start" miw={0}>
+                  {isSelected && (
+                    <IconCircleCheck
+                      size={20}
+                      color="var(--mantine-color-relife-7)"
+                      style={{ flexShrink: 0 }}
+                      aria-hidden
+                    />
+                  )}
+                  <Box miw={0}>
+                    <Text fw={600} size="sm">
+                      {pkg.label}
+                    </Text>
+                    {measuresLine && (
+                      <Text size="xs" c="dimmed">
+                        {measuresLine}
+                      </Text>
+                    )}
+                  </Box>
+                </Group>
+
+                <Button
+                  size="xs"
+                  variant={isSelected ? "subtle" : "default"}
+                  color="gray"
+                  style={{ flexShrink: 0 }}
+                  onClick={() =>
+                    dispatch({ type: "TOGGLE_PACKAGE", packageId: pkg.id })
+                  }
+                  disabled={!isSelected && selectionLimitReached}
+                >
+                  {isSelected ? "Remove" : "Select"}
+                </Button>
+              </Group>
+            </Card>
+          );
+        })}
+      </SimpleGrid>
     </Stack>
   );
 }

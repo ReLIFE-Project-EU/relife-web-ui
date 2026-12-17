@@ -1,22 +1,29 @@
 import {
   ActionIcon,
   Alert,
+  Anchor,
   Badge,
+  Box,
   Card,
   Collapse,
+  Grid,
   Group,
   Loader,
   NumberInput,
-  SimpleGrid,
+  Skeleton,
   Stack,
   Text,
+  ThemeIcon,
   Title,
+  Tooltip,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
   IconChevronDown,
-  IconChevronRight,
+  IconChevronUp,
   IconCurrencyEuro,
+  IconPencil,
+  IconRestore,
 } from "@tabler/icons-react";
 import { useState } from "react";
 import { ConceptLabel, ErrorAlert } from "../../../../components/shared";
@@ -25,9 +32,11 @@ import {
   formatUnitPrice,
 } from "../../../../components/shared/measureCostFormat";
 import { MeasurePriceDetailsPanel } from "../../../../components/shared/MeasurePriceDetailsPanel";
+import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
 import {
   costSourceLabels,
   priceDetailLabels,
+  relifeConcepts,
   type ConceptId,
 } from "../../../../constants/relifeConcepts";
 import { unpricedMeasuresMessage } from "../../../../services/packageCostLookup";
@@ -37,8 +46,12 @@ import type {
   RenovationMeasureId,
   RenovationPackage,
 } from "../../../../types/renovation";
-import { browserNumberSeparators } from "../../../../utils/formatters";
+import {
+  browserNumberSeparators,
+  formatCurrency,
+} from "../../../../utils/formatters";
 import { checkCapexPerSqm } from "../../../../utils/inputSanityChecks";
+import { getMeasureIcon } from "../../../../utils/measureIcons";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
 import type { PackageCostEstimation } from "../../hooks/usePackageCostEstimation";
@@ -52,6 +65,7 @@ import {
   type CostSource,
   type ResolvedAmount,
 } from "../../services/packageCosts";
+import { packageMeasuresLine } from "./packageSelection";
 
 const SOURCE_COLORS: Record<CostSource, string> = {
   user: "green",
@@ -59,49 +73,67 @@ const SOURCE_COLORS: Record<CostSource, string> = {
   mixed: "gray",
 };
 
-const FIELDS: Record<
-  CostField,
-  { conceptId: ConceptId; step: number; suffix?: string }
-> = {
+const FIELDS: Record<CostField, { conceptId: ConceptId; step: number }> = {
   investment: { conceptId: "investment", step: 1000 },
-  annualMaintenance: {
-    conceptId: "annual-maintenance-cost",
-    step: 100,
-    suffix: "/year",
-  },
+  annualMaintenance: { conceptId: "annual-maintenance-cost", step: 100 },
 };
+
+/** Name column, then one column per amount; stacked below `sm`. */
+const NAME_SPAN = { base: 12, sm: 4, lg: 6 };
+const AMOUNT_SPAN = { base: 12, xs: 6, sm: 4, lg: 3 };
+/** Room inside an amount field for its source badge, and its reset button. */
+const SOURCE_SECTION_WIDTH = 88;
+const RESETTABLE_SECTION_WIDTH = 120;
+
+const RESET_LABEL = "Use the estimate";
+const OWN_TOTAL_LABEL = "Enter your own total";
+
+/** Who supplied an amount: the one place this editor uses colour. */
+function SourceBadge({ source }: { source: CostSource }) {
+  return (
+    <Badge color={SOURCE_COLORS[source]} variant="light" size="sm" tt="none">
+      {costSourceLabels[source]}
+    </Badge>
+  );
+}
 
 interface CostInputProps {
   field: CostField;
+  /** The measure or package the amount belongs to. */
+  owner: string;
   amount: ResolvedAmount;
   /** Null when the user empties the field. */
   onChange: (value: number | null) => void;
+  /** Shows a button that drops the typed amount. */
+  onReset?: () => void;
+  onBlur?: () => void;
+  autoFocus?: boolean;
   error?: string;
 }
 
 /** An amount with its source; emptying it falls back to the estimate. */
-function CostInput({ field, amount, onChange, error }: CostInputProps) {
-  const { conceptId, step, suffix } = FIELDS[field];
+function CostInput({
+  field,
+  owner,
+  amount,
+  onChange,
+  onReset,
+  onBlur,
+  autoFocus,
+  error,
+}: CostInputProps) {
+  const { conceptId, step } = FIELDS[field];
   // Holds an emptied field while it is focused, so the estimate does not
   // reappear under the cursor.
   const [isEmptied, setIsEmptied] = useState(false);
 
   return (
     <NumberInput
-      label={
-        <Group gap="xs">
-          <ConceptLabel conceptId={conceptId} />
-          {amount.source && (
-            <Badge
-              color={SOURCE_COLORS[amount.source]}
-              variant="outline"
-              size="xs"
-            >
-              {costSourceLabels[amount.source]}
-            </Badge>
-          )}
-        </Group>
-      }
+      size="sm"
+      // The column header names the field from `sm` up.
+      label={<ConceptLabel conceptId={conceptId} size="xs" />}
+      labelProps={{ hiddenFrom: "sm" }}
+      aria-label={`${owner}: ${relifeConcepts[conceptId].label}`}
       value={isEmptied ? "" : (amount.value ?? "")}
       onChange={(value) => {
         setIsEmptied(value === "");
@@ -110,25 +142,62 @@ function CostInput({ field, amount, onChange, error }: CostInputProps) {
       onBlur={() => {
         if (isEmptied) onChange(null);
         setIsEmptied(false);
+        onBlur?.();
       }}
+      autoFocus={autoFocus}
       min={0}
       allowNegative={false}
       allowDecimal={false}
       step={step}
+      hideControls
       leftSection={<IconCurrencyEuro size={16} />}
-      suffix={suffix}
+      rightSection={
+        amount.source && (
+          <Group gap={4} wrap="nowrap">
+            <SourceBadge source={amount.source} />
+            {onReset && (
+              <Tooltip label={RESET_LABEL}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  aria-label={RESET_LABEL}
+                  // Keeps focus in the field so its blur does not race the reset.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={onReset}
+                >
+                  <IconRestore size={14} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Group>
+        )
+      }
+      rightSectionWidth={
+        amount.source
+          ? onReset
+            ? RESETTABLE_SECTION_WIDTH
+            : SOURCE_SECTION_WIDTH
+          : undefined
+      }
+      rightSectionPointerEvents={onReset ? "all" : "none"}
       error={error}
       {...browserNumberSeparators}
     />
   );
 }
 
-interface MeasureCostCardProps {
+interface MeasureCostRowProps {
   measureId: RenovationMeasureId;
   name: string;
+  isEstimating: boolean;
 }
 
-function MeasureCostCard({ measureId, name }: MeasureCostCardProps) {
+function MeasureCostRow({
+  measureId,
+  name,
+  isEstimating,
+}: MeasureCostRowProps) {
   const { state, dispatch } = useHomeAssistant();
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -141,84 +210,178 @@ function MeasureCostCard({ measureId, name }: MeasureCostCardProps) {
   const unit = estimate?.unit ?? null;
   const priceDetails = unit === null ? undefined : estimate?.priceDetails;
   const quantity = estimate && formatQuantity(estimate);
-  const ToggleIcon = detailsOpen ? IconChevronDown : IconChevronRight;
+  const ToggleIcon = detailsOpen ? IconChevronUp : IconChevronDown;
 
   const setQuote = (field: CostField) => (value: number | null) =>
     dispatch({ type: "SET_MEASURE_QUOTE", measureId, field, value });
 
+  const amountCell = (field: CostField) => {
+    const amount = costs[field];
+    if (amount.value === null && isEstimating) return <Skeleton h={36} />;
+    return (
+      <CostInput
+        field={field}
+        owner={name}
+        amount={amount}
+        onChange={setQuote(field)}
+        onReset={
+          amount.source === "user" ? () => setQuote(field)(null) : undefined
+        }
+      />
+    );
+  };
+
   return (
-    <Card withBorder radius="md" p="md">
-      <Stack gap="sm">
-        <Group gap="xs">
-          {priceDetails && (
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size="sm"
-              aria-label={
-                detailsOpen ? priceDetailLabels.hide : priceDetailLabels.show
-              }
-              aria-expanded={detailsOpen}
-              onClick={() => setDetailsOpen((open) => !open)}
-            >
-              <ToggleIcon size={16} />
-            </ActionIcon>
-          )}
-          <Text fw={600}>{name}</Text>
-          {quantity && estimate?.unitPrice != null && unit !== null && (
-            <Text size="sm" c="dimmed">
-              {quantity} ×{" "}
-              {formatUnitPrice(estimate.unitPrice, unit, measureId)}
-            </Text>
-          )}
-        </Group>
+    <Box>
+      <Grid gutter="sm" align="center">
+        <Grid.Col span={NAME_SPAN}>
+          <Group gap="sm" wrap="nowrap">
+            <ThemeIcon variant="transparent" color="gray.7" size="md">
+              {getMeasureIcon(measureId)}
+            </ThemeIcon>
+            <Box miw={0}>
+              <Text fw={600} size="sm">
+                {name}
+              </Text>
+              {quantity && estimate?.unitPrice != null && unit !== null && (
+                <Text size="xs" c="dimmed">
+                  {quantity} ×{" "}
+                  {formatUnitPrice(estimate.unitPrice, unit, measureId)}
+                </Text>
+              )}
+              {priceDetails && (
+                <Anchor
+                  component="button"
+                  type="button"
+                  size="xs"
+                  c="gray.7"
+                  aria-expanded={detailsOpen}
+                  onClick={() => setDetailsOpen((open) => !open)}
+                >
+                  <Group gap={2} wrap="nowrap" component="span">
+                    {detailsOpen
+                      ? priceDetailLabels.hide
+                      : priceDetailLabels.show}
+                    <ToggleIcon size={12} aria-hidden />
+                  </Group>
+                </Anchor>
+              )}
+            </Box>
+          </Group>
+        </Grid.Col>
+        <Grid.Col span={AMOUNT_SPAN}>{amountCell("investment")}</Grid.Col>
+        {hasMaintainedMeasure([measureId]) && (
+          <Grid.Col span={AMOUNT_SPAN}>
+            {amountCell("annualMaintenance")}
+          </Grid.Col>
+        )}
+      </Grid>
 
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          <CostInput
-            field="investment"
-            amount={costs.investment}
-            onChange={setQuote("investment")}
-          />
-          {hasMaintainedMeasure([measureId]) && (
-            <CostInput
-              field="annualMaintenance"
-              amount={costs.annualMaintenance}
-              onChange={setQuote("annualMaintenance")}
-            />
-          )}
-        </SimpleGrid>
-
-        {priceDetails && unit !== null && (
-          <Collapse in={detailsOpen}>
+      {priceDetails && unit !== null && (
+        <Collapse in={detailsOpen}>
+          <Box pt="sm">
             <MeasurePriceDetailsPanel
               details={priceDetails}
               formatUnitPrice={(unitPrice) =>
                 formatUnitPrice(unitPrice, unit, measureId)
               }
             />
-          </Collapse>
-        )}
-      </Stack>
-    </Card>
+          </Box>
+        </Collapse>
+      )}
+    </Box>
   );
 }
 
-interface PackageCostCardProps {
+interface PackageTotalProps {
+  field: CostField;
+  owner: string;
+  amount: ResolvedAmount;
+  /** Whether the user typed this total for the whole package. */
+  hasQuote: boolean;
+  isEstimating: boolean;
+  onChange: (value: number | null) => void;
+  error?: string;
+}
+
+/** The sum of the package's measures until the user types their own total. */
+function PackageTotal({
+  field,
+  owner,
+  amount,
+  hasQuote,
+  isEstimating,
+  onChange,
+  error,
+}: PackageTotalProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const { conceptId } = FIELDS[field];
+
+  if (amount.value === null && isEstimating) return <Skeleton h={36} />;
+
+  // A missing total is asked for outright: nothing can be summed yet.
+  if (hasQuote || isEditing || amount.value === null) {
+    return (
+      <CostInput
+        field={field}
+        owner={owner}
+        amount={amount}
+        onChange={onChange}
+        onReset={hasQuote ? () => onChange(null) : undefined}
+        onBlur={() => setIsEditing(false)}
+        autoFocus={isEditing}
+        error={error}
+      />
+    );
+  }
+
+  return (
+    <Box>
+      <Box hiddenFrom="sm">
+        <ConceptLabel conceptId={conceptId} size="xs" />
+      </Box>
+      <Group gap="xs" wrap="nowrap" mih={36}>
+        <Text fw={700} style={{ fontVariantNumeric: "tabular-nums" }}>
+          {formatCurrency(amount.value)}
+        </Text>
+        {amount.source && <SourceBadge source={amount.source} />}
+        <Tooltip label={OWN_TOTAL_LABEL}>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size="sm"
+            aria-label={`${owner}: ${OWN_TOTAL_LABEL} (${relifeConcepts[conceptId].label})`}
+            onClick={() => setIsEditing(true)}
+          >
+            <IconPencil size={14} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+    </Box>
+  );
+}
+
+interface PackageCostRowProps {
   pkg: RenovationPackage;
+  measuresLine: string | undefined;
+  isEstimating: boolean;
   estimateError: string | undefined;
   onRetry: () => void;
 }
 
-function PackageCostCard({
+function PackageCostRow({
   pkg,
+  measuresLine,
+  isEstimating,
   estimateError,
   onRetry,
-}: PackageCostCardProps) {
+}: PackageCostRowProps) {
   const { state, dispatch } = useHomeAssistant();
   const floorArea = state.building.floorArea;
 
   const costs = resolvePackageCosts(pkg, state);
   const { investment, annualMaintenance } = costs;
+  const quote = state.packageQuotes[pkg.id];
   const investmentWarning =
     investment.value !== null && floorArea !== null
       ? checkCapexPerSqm(investment.value, floorArea)
@@ -228,14 +391,25 @@ function PackageCostCard({
     dispatch({ type: "SET_PACKAGE_QUOTE", packageId: pkg.id, field, value });
 
   return (
-    <Card withBorder radius="md" p="md" bg="green.0">
-      <Stack gap="sm">
-        <Text fw={600}>{pkg.label}</Text>
-
-        <SimpleGrid cols={{ base: 1, sm: 2 }}>
-          <CostInput
+    <Stack gap="xs">
+      <Grid gutter="sm" align="center">
+        <Grid.Col span={NAME_SPAN}>
+          <Text fw={600} size="sm">
+            {pkg.label}
+          </Text>
+          {measuresLine && (
+            <Text size="xs" c="dimmed">
+              {measuresLine}
+            </Text>
+          )}
+        </Grid.Col>
+        <Grid.Col span={AMOUNT_SPAN}>
+          <PackageTotal
             field="investment"
+            owner={pkg.label}
             amount={investment}
+            hasQuote={quote?.investment !== undefined}
+            isEstimating={isEstimating}
             onChange={setQuote("investment")}
             error={
               investment.value === null || investment.value <= 0
@@ -243,9 +417,14 @@ function PackageCostCard({
                 : undefined
             }
           />
-          <CostInput
+        </Grid.Col>
+        <Grid.Col span={AMOUNT_SPAN}>
+          <PackageTotal
             field="annualMaintenance"
+            owner={pkg.label}
             amount={annualMaintenance}
+            hasQuote={quote?.annualMaintenance !== undefined}
+            isEstimating={isEstimating}
             onChange={setQuote("annualMaintenance")}
             error={
               annualMaintenance.value === null
@@ -253,29 +432,45 @@ function PackageCostCard({
                 : undefined
             }
           />
-        </SimpleGrid>
+        </Grid.Col>
+      </Grid>
 
-        {estimateError && !hasAssessableCosts(costs) && (
-          <ErrorAlert
-            color="yellow"
-            title="We couldn't estimate the costs"
-            error="Enter the values yourself or try again."
-            details={estimateError}
-            onRetry={onRetry}
-          />
-        )}
+      {estimateError && !hasAssessableCosts(costs) && (
+        <ErrorAlert
+          color="yellow"
+          title="We couldn't estimate the costs"
+          error="Enter the values yourself or try again."
+          details={estimateError}
+          onRetry={onRetry}
+        />
+      )}
 
-        {investmentWarning.warning && (
-          <Alert
-            color="yellow"
-            icon={<IconAlertTriangle size={16} />}
-            variant="light"
-          >
-            {investmentWarning.message}
-          </Alert>
-        )}
-      </Stack>
-    </Card>
+      {investmentWarning.warning && (
+        <Alert
+          color="yellow"
+          icon={<IconAlertTriangle size={16} />}
+          variant="light"
+        >
+          {investmentWarning.message}
+        </Alert>
+      )}
+    </Stack>
+  );
+}
+
+/** Names the measure rows, and from `sm` up the amount columns. */
+function ColumnHeadings() {
+  return (
+    <Grid gutter="sm" align="end">
+      <Grid.Col span={NAME_SPAN}>
+        <MetricEyebrow>Measure</MetricEyebrow>
+      </Grid.Col>
+      {Object.values(FIELDS).map(({ conceptId }) => (
+        <Grid.Col key={conceptId} span={AMOUNT_SPAN} visibleFrom="sm">
+          <ConceptLabel conceptId={conceptId} size="xs" />
+        </Grid.Col>
+      ))}
+    </Grid>
   );
 }
 
@@ -283,7 +478,7 @@ interface PackageCostEditorProps extends PackageCostEstimation {
   selectedPackages: RenovationPackage[];
 }
 
-/** Costs of the selected packages: one card per measure, then one per package. */
+/** Costs of the selected packages: one row per measure, then one per package. */
 export function PackageCostEditor({
   selectedPackages,
   estimatingIds,
@@ -302,59 +497,78 @@ export function PackageCostEditor({
     renovation.getMeasure(measureId)?.name ?? measureId;
   // Named until the user enters the investment the lookup could not price.
   const unpricedMeasureIds = unpricedMeasures(measureIds, state);
+  const estimatingPackages = selectedPackages.filter((pkg) =>
+    estimatingIds.has(pkg.id),
+  );
 
   return (
-    <Stack gap="sm">
-      <Title order={5}>Renovation costs</Title>
-
-      {state.quotesNeedReview && (
-        <Alert
-          color="yellow"
-          variant="light"
-          icon={<IconAlertTriangle size={16} />}
-          withCloseButton
-          closeButtonLabel="Dismiss"
-          onClose={() => dispatch({ type: "DISMISS_QUOTE_REVIEW" })}
-        >
-          Your home changed. Check the costs you entered.
-        </Alert>
-      )}
-
-      {estimatingIds.size > 0 && (
-        <Group gap="xs">
-          <Loader size="sm" />
-          <Text size="sm" c="dimmed">
-            Estimating costs…
-          </Text>
+    <Card withBorder radius="md" p="lg">
+      <Stack gap="md">
+        <Group justify="space-between">
+          <Title order={4}>Renovation costs</Title>
+          {estimatingPackages.length > 0 && (
+            <Group gap="xs">
+              <Loader size="xs" />
+              <Text size="sm" c="dimmed">
+                Estimating costs…
+              </Text>
+            </Group>
+          )}
         </Group>
-      )}
 
-      {measureIds.map((measureId) => (
-        <MeasureCostCard
-          key={measureId}
-          measureId={measureId}
-          name={measureName(measureId)}
-        />
-      ))}
+        {state.quotesNeedReview && (
+          <Alert
+            color="yellow"
+            variant="light"
+            icon={<IconAlertTriangle size={16} />}
+            withCloseButton
+            closeButtonLabel="Dismiss"
+            onClose={() => dispatch({ type: "DISMISS_QUOTE_REVIEW" })}
+          >
+            Your home changed. Check the costs you entered.
+          </Alert>
+        )}
 
-      {unpricedMeasureIds.length > 0 && (
-        <Alert
-          color="yellow"
-          icon={<IconAlertTriangle size={16} />}
-          variant="light"
-        >
-          {unpricedMeasuresMessage(unpricedMeasureIds.map(measureName))}
-        </Alert>
-      )}
+        <ColumnHeadings />
 
-      {selectedPackages.map((pkg) => (
-        <PackageCostCard
-          key={pkg.id}
-          pkg={pkg}
-          estimateError={errorsById[pkg.id]}
-          onRetry={() => retry(pkg.id)}
-        />
-      ))}
-    </Stack>
+        {measureIds.map((measureId) => (
+          <MeasureCostRow
+            key={measureId}
+            measureId={measureId}
+            name={measureName(measureId)}
+            isEstimating={estimatingPackages.some((pkg) =>
+              pkg.measureIds.includes(measureId),
+            )}
+          />
+        ))}
+
+        {unpricedMeasureIds.length > 0 && (
+          <Alert
+            color="yellow"
+            icon={<IconAlertTriangle size={16} />}
+            variant="light"
+          >
+            {unpricedMeasuresMessage(unpricedMeasureIds.map(measureName))}
+          </Alert>
+        )}
+      </Stack>
+
+      <Card.Section withBorder inheritPadding py="md" mt="lg">
+        <Stack gap="md">
+          <MetricEyebrow>Package total</MetricEyebrow>
+
+          {selectedPackages.map((pkg) => (
+            <PackageCostRow
+              key={pkg.id}
+              pkg={pkg}
+              measuresLine={packageMeasuresLine(pkg, measureName)}
+              isEstimating={estimatingIds.has(pkg.id)}
+              estimateError={errorsById[pkg.id]}
+              onRetry={() => retry(pkg.id)}
+            />
+          ))}
+        </Stack>
+      </Card.Section>
+    </Card>
   );
 }

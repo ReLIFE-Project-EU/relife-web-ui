@@ -1,6 +1,6 @@
-import { Anchor, Group, Stack, Table, Text } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { Anchor, Box, Group, Text } from "@mantine/core";
+import { IconAlertTriangle, IconExternalLink } from "@tabler/icons-react";
+import { Fragment, type ReactNode } from "react";
 import {
   UNFAMILIAR_PRICING_LIMITATION_LABEL,
   UNFAMILIAR_PRICING_METHOD_LABEL,
@@ -10,10 +10,8 @@ import {
   pricingMethodLabels,
 } from "../../constants/relifeConcepts";
 import type { MeasurePrice, MeasurePriceDetails } from "../../types/renovation";
-import { ConceptLabel } from "./ConceptLabel";
 
 const EMPTY_CELL = "—";
-const SEPARATOR = " · ";
 
 type PriceSource = Pick<MeasurePrice, "source" | "sourceUrl">;
 
@@ -29,40 +27,44 @@ function distinctSources(prices: MeasurePrice[]): PriceSource[] {
   }));
 }
 
-interface DetailLineProps {
+interface DetailRowProps {
   subject: string;
   children: ReactNode;
 }
 
-function DetailLine({ subject, children }: DetailLineProps) {
+/** One labelled row of the details grid. */
+function DetailRow({ subject, children }: DetailRowProps) {
   return (
-    <Text size="sm">
-      <Text span inherit fw={500}>
+    <>
+      <Text size="xs" c="dimmed" lh="var(--mantine-line-height-sm)">
         {subject}
       </Text>
-      {SEPARATOR}
-      {children}
-    </Text>
+      <Text component="div" size="sm">
+        {children}
+      </Text>
+    </>
   );
 }
 
-function SourceLine({ source, sourceUrl }: PriceSource) {
+function SourceLink({ source, sourceUrl }: PriceSource) {
   const text = source ?? priceDetailLabels.unknownSource;
+  if (!sourceUrl) return <div>{text}</div>;
   return (
-    <DetailLine subject={priceDetailLabels.source}>
-      {sourceUrl ? (
-        <Anchor
-          href={sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          inherit
-        >
-          {text}
-        </Anchor>
-      ) : (
-        text
-      )}
-    </DetailLine>
+    <div>
+      <Anchor
+        href={sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        inherit
+      >
+        {text}
+        <IconExternalLink
+          size={12}
+          style={{ marginLeft: 4, verticalAlign: "middle" }}
+          aria-hidden
+        />
+      </Anchor>
+    </div>
   );
 }
 
@@ -82,22 +84,71 @@ export function MeasurePriceDetailsPanel({
   );
   const knownLimitations = limitations.filter((label) => label !== undefined);
   const hasUnfamiliarLimitation = knownLimitations.length < limitations.length;
+  // A lone price without a material repeats the measure's own unit price.
+  const namedPrices = details.prices.some((price) => price.material !== null)
+    ? details.prices
+    : [];
 
   return (
-    <Stack gap="xs">
-      <DetailLine subject={priceDetailLabels.method}>
-        {labelForCode(pricingMethodLabels, details.method) ??
-          UNFAMILIAR_PRICING_METHOD_LABEL}
-      </DetailLine>
+    <Box
+      pl="md"
+      style={{ borderLeft: "2px solid var(--mantine-color-gray-3)" }}
+    >
+      <Box
+        style={{
+          display: "grid",
+          gridTemplateColumns: "max-content minmax(0, 1fr)",
+          columnGap: "var(--mantine-spacing-md)",
+          rowGap: "var(--mantine-spacing-xs)",
+        }}
+      >
+        <DetailRow subject={priceDetailLabels.method}>
+          {labelForCode(pricingMethodLabels, details.method) ??
+            UNFAMILIAR_PRICING_METHOD_LABEL}
+        </DetailRow>
 
-      {knownLimitations.map((label) => (
-        <DetailLine key={label.subject} subject={label.subject}>
-          {label.detail}
-        </DetailLine>
-      ))}
+        {knownLimitations.map((label) => (
+          <DetailRow key={label.subject} subject={label.subject}>
+            {label.detail}
+          </DetailRow>
+        ))}
+
+        {namedPrices.length > 0 && (
+          <DetailRow subject={priceDetailLabels.material}>
+            <Box
+              style={{
+                display: "grid",
+                gridTemplateColumns: "max-content max-content",
+                columnGap: "var(--mantine-spacing-lg)",
+                rowGap: 2,
+              }}
+            >
+              {namedPrices.map((price, index) => (
+                <Fragment key={index}>
+                  <span>{price.material ?? EMPTY_CELL}</span>
+                  <Text
+                    span
+                    inherit
+                    ta="right"
+                    style={{ fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {formatUnitPrice(price.unitPrice)}
+                  </Text>
+                </Fragment>
+              ))}
+            </Box>
+          </DetailRow>
+        )}
+
+        <DetailRow subject={priceDetailLabels.source}>
+          {distinctSources(details.prices).map((source, index) => (
+            <SourceLink key={index} {...source} />
+          ))}
+        </DetailRow>
+      </Box>
 
       {hasUnfamiliarLimitation && (
-        <Group gap={6} wrap="nowrap">
+        <Group gap={6} wrap="nowrap" mt="xs">
           <IconAlertTriangle
             size={16}
             color="var(--mantine-color-yellow-6)"
@@ -106,29 +157,6 @@ export function MeasurePriceDetailsPanel({
           <Text size="sm">{UNFAMILIAR_PRICING_LIMITATION_LABEL}</Text>
         </Group>
       )}
-
-      <Table verticalSpacing={4} withRowBorders={false}>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>{priceDetailLabels.material}</Table.Th>
-            <Table.Th ta="right">
-              <ConceptLabel conceptId="unit-price" withExplainer={false} />
-            </Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {details.prices.map((price, index) => (
-            <Table.Tr key={index}>
-              <Table.Td>{price.material ?? EMPTY_CELL}</Table.Td>
-              <Table.Td ta="right">{formatUnitPrice(price.unitPrice)}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-
-      {distinctSources(details.prices).map((source, index) => (
-        <SourceLine key={index} {...source} />
-      ))}
-    </Stack>
+    </Box>
   );
 }
