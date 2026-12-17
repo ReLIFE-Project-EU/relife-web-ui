@@ -186,6 +186,8 @@ export interface SchemeResult {
     probabilities: Record<string, number>;
     disc_target_used: number;
     n_sims: number;
+    /** Reported for the equity scheme only. */
+    break_even_investment?: SchemePercentiles;
   };
   cashflow_distributions: {
     years: number[];

@@ -157,6 +157,7 @@ export async function appraisePackage(
       },
       probabilities: mapped.probabilities,
       percentiles: mapped.percentiles,
+      breakEvenInvestment: mapped.breakEvenInvestment,
       cashFlowData: mapped.cashFlowData,
     },
   };

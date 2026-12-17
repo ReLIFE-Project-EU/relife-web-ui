@@ -168,6 +168,31 @@ describe("mapWireRiskResponse", () => {
     expect(mappedNull.pointForecasts.IRR).toBeNull();
   });
 
+  test("carries the break-even investment only when the scheme reports one", () => {
+    const breakEven = {
+      P5: 4100,
+      P10: 5100,
+      P50: 8200,
+      P90: 11700,
+      P95: 12900,
+    };
+    const response = fixture();
+    response.results.equity.summary.break_even_investment = breakEven;
+
+    const ownFunds = mapWireRiskResponse(response, {
+      schemeType: "equity",
+      projectLifetime: 20,
+    });
+
+    expect(ownFunds.breakEvenInvestment).toEqual({
+      P10: breakEven.P10,
+      P50: breakEven.P50,
+      P90: breakEven.P90,
+    });
+    // Loans and older services send no such key.
+    expect(mapped.breakEvenInvestment).toBeUndefined();
+  });
+
   test("throws when the requested scheme is absent", () => {
     expect(() =>
       mapWireRiskResponse(fixture(), {

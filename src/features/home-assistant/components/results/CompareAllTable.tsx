@@ -174,6 +174,16 @@ export function CompareAllTable({
           },
         },
         {
+          conceptId: "break-even-investment",
+          today: EMPTY,
+          cell: (scenario) => {
+            const breakEven = appraisedFigures(
+              financialResults[scenario.id],
+            )?.breakEvenInvestment;
+            return breakEven ? formatCurrency(breakEven.P50) : EMPTY;
+          },
+        },
+        {
           conceptId: "npv",
           today: EMPTY,
           cell: (scenario) => (

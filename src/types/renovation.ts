@@ -376,6 +376,7 @@ export interface AppraisedPackage {
   metadata: RiskAssessmentMetadata;
   probabilities?: Record<string, number>; // Pr(*) success metrics (professional+ output levels)
   percentiles?: RiskAssessmentPercentiles; // Available when output_level > "private"
+  breakEvenInvestment?: PercentileData; // Own funds only
   cashFlowData?: CashFlowData;
 }
 

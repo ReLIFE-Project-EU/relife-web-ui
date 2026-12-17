@@ -72,6 +72,7 @@ export function buildSchemes(params: {
 export interface MappedRiskResult {
   pointForecasts: RiskAssessmentPointForecasts;
   percentiles?: RiskAssessmentPercentiles;
+  breakEvenInvestment?: PercentileData;
   probabilities?: Record<string, number>;
   chartMetadata?: Partial<
     Record<FinancialRiskIndicator, FinancialChartMetadata>
@@ -121,6 +122,7 @@ export function mapWireRiskResponse(
   return {
     pointForecasts,
     percentiles: mapPercentiles(perc),
+    breakEvenInvestment: toPercentileData(scheme.summary.break_even_investment),
     probabilities,
     chartMetadata: mapChartMetadata(scheme.kpi_histograms),
     cashFlowData: mapCashFlowData(
@@ -150,15 +152,21 @@ function mapPercentiles(
 ): RiskAssessmentPercentiles {
   const out: RiskAssessmentPercentiles = {};
   for (const indicator of RISK_INDICATORS) {
-    const p = perc[indicator];
-    if (!p) continue;
-    // The backend sanitizes NaN/Inf to null; an indicator with a null
-    // percentile has no meaningful range, so omit it entirely.
-    if (p.P10 == null || p.P50 == null || p.P90 == null) continue;
-    const data: PercentileData = { P10: p.P10, P50: p.P50, P90: p.P90 };
-    out[indicator] = data;
+    const data = toPercentileData(perc[indicator]);
+    if (data) out[indicator] = data;
   }
   return out;
+}
+
+/**
+ * The backend sanitizes NaN/Inf to null; a figure with a null percentile has
+ * no meaningful range, so it is omitted entirely.
+ */
+function toPercentileData(
+  p: SchemePercentiles | undefined,
+): PercentileData | undefined {
+  if (!p || p.P10 == null || p.P50 == null || p.P90 == null) return undefined;
+  return { P10: p.P10, P50: p.P50, P90: p.P90 };
 }
 
 function mapChartMetadata(

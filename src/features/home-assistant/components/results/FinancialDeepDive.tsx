@@ -25,12 +25,13 @@ import {
   savingsAvailabilityExplanation,
   savingsAvailabilityLabel,
 } from "../../../../services/savingsState";
+import type { PercentileData } from "../../../../types/renovation";
 import type {
   FinancialResults,
   FundingOptions,
   RenovationScenario,
 } from "../../context/types";
-import { formatCurrency } from "../../utils/formatters";
+import { formatCurrency, formatYears } from "../../utils/formatters";
 import { RiskGauge } from "./RiskGauge";
 import { gainLossColor } from "../../utils/colorUtils";
 import classes from "./ResultsLayout.module.css";
@@ -81,6 +82,24 @@ export function FinancialDeepDive({
                 footer={<Range range={readRange(appraised, "PBP")} />}
               />
             ) : null}
+            <ConceptMetricCard
+              conceptId="investment"
+              value={formatCurrency(result.capitalExpenditure)}
+            />
+            {appraised?.breakEvenInvestment ? (
+              <ConceptMetricCard
+                conceptId="break-even-investment"
+                value={formatCurrency(appraised.breakEvenInvestment.P50)}
+                footer={
+                  <BreakEvenDetail
+                    breakEven={appraised.breakEvenInvestment}
+                    // Break-even investment = investment + NPV.
+                    gap={appraised.pointForecasts.NPV}
+                    lifetimeYears={appraised.metadata.project_lifetime}
+                  />
+                }
+              />
+            ) : null}
             {appraised?.pointForecasts.MonthlyAvgSavings !== undefined ? (
               <ConceptMetricCard
                 conceptId="monthly-cash-benefit"
@@ -94,10 +113,6 @@ export function FinancialDeepDive({
                 )}
               />
             ) : null}
-            <ConceptMetricCard
-              conceptId="investment"
-              value={formatCurrency(result.capitalExpenditure)}
-            />
             {appraised?.pointForecasts.SuccessRate !== undefined ? (
               <RiskGauge successRate={appraised.pointForecasts.SuccessRate} />
             ) : null}
@@ -142,6 +157,28 @@ function SecondaryMetrics({ result }: { result: FinancialResults }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/** The simulated range and how the investment compares with the median. */
+function BreakEvenDetail({
+  breakEven,
+  gap,
+  lifetimeYears,
+}: {
+  breakEven: PercentileData;
+  /** Median break-even investment minus the investment, EUR. */
+  gap: number;
+  lifetimeYears: number;
+}) {
+  return (
+    <Text size="xs" c="dimmed">
+      {formatCurrency(breakEven.P10)} to {formatCurrency(breakEven.P90)} over{" "}
+      {formatYears(lifetimeYears)}
+      <br />
+      {relifeConcepts.investment.label} is {formatCurrency(Math.abs(gap))}{" "}
+      {gap >= 0 ? "below" : "above"}
+    </Text>
   );
 }
 

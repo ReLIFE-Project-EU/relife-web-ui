@@ -77,6 +77,7 @@ export type ConceptId =
   | "embodied-carbon"
   | "whole-life-carbon"
   | "investment"
+  | "break-even-investment"
   | "measure-quantity"
   | "unit-price"
   | "annual-maintenance-cost"
@@ -309,6 +310,14 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     label: "Investment",
     description: "Upfront renovation cost.",
     unit: "EUR",
+  },
+  "break-even-investment": {
+    id: "break-even-investment",
+    label: "Break-even investment",
+    description:
+      "The most the renovation could cost upfront and still pay for itself.",
+    unit: "EUR",
+    caveat: "Simulation estimate for a renovation paid with own funds.",
   },
   "measure-quantity": {
     id: "measure-quantity",
