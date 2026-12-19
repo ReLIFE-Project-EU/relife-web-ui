@@ -1,10 +1,9 @@
 /**
- * FinancialDeepDive — right column of the HRA deep-dive panel.
- * Shows the funding summary, the four headline financial metrics, the success
+ * Shows the funding summary, the headline financial metrics, the success
  * probability gauge, and a row of secondary IRR / ROI / DPP indicators.
  */
 
-import { Alert, Text } from "@mantine/core";
+import { Alert, Group, Text } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import {
   ConceptExplainer,
@@ -14,6 +13,7 @@ import {
   ReadingText,
 } from "../../../../components/shared";
 import { relifeConcepts } from "../../../../constants/relifeConcepts";
+import type { AppraisedPackage } from "../../../../types/renovation";
 import {
   readMetric,
   readRange,
@@ -32,8 +32,8 @@ import type {
 } from "../../context/types";
 import { formatCurrency } from "../../utils/formatters";
 import { BreakEvenDetail } from "./BreakEvenDetail";
+import { CashFlowChart } from "./CashFlowChart";
 import { RiskGauge } from "./RiskGauge";
-import { gainLossColor } from "../../utils/colorUtils";
 import classes from "./ResultsLayout.module.css";
 import shared from "../../../../components/shared/ResultsLayout.module.css";
 
@@ -49,13 +49,15 @@ export function FinancialDeepDive({
   funding,
 }: FinancialDeepDiveProps) {
   const appraised = appraisedFigures(result);
+  const payback = readMetric(appraised, "PBP");
   const availability = resolveSavingsAvailability(selected, result);
 
   return (
     <div>
-      <h3 className={shared.deepHeading}>Financials</h3>
-
-      <FundingSummary funding={funding} />
+      <Group justify="space-between" gap="xs">
+        <h3 className={shared.deepHeading}>Financials</h3>
+        <FundingSummary funding={funding} />
+      </Group>
 
       {!result ? (
         <div className={`${classes.empty} ${classes.block}`}>
@@ -66,22 +68,7 @@ export function FinancialDeepDive({
         </div>
       ) : (
         <>
-          <div className={`${shared.tileGrid} ${classes.block}`}>
-            {appraised ? (
-              <ConceptMetricCard
-                conceptId="npv"
-                value={<ReadingText reading={readMetric(appraised, "NPV")} />}
-                valueColor={gainLossColor(appraised.pointForecasts.NPV)}
-                footer={<Range range={readRange(appraised, "NPV")} />}
-              />
-            ) : null}
-            {appraised ? (
-              <ConceptMetricCard
-                conceptId="payback-period"
-                value={<ReadingText reading={readMetric(appraised, "PBP")} />}
-                footer={<Range range={readRange(appraised, "PBP")} />}
-              />
-            ) : null}
+          <div className={classes.finGrid}>
             <ConceptMetricCard
               conceptId="investment"
               value={formatCurrency(result.capitalExpenditure)}
@@ -100,6 +87,13 @@ export function FinancialDeepDive({
                 }
               />
             ) : null}
+            {appraised && (
+              <ConceptMetricCard
+                conceptId="npv"
+                value={<ReadingText reading={readMetric(appraised, "NPV")} />}
+                footer={<Range range={readRange(appraised, "NPV")} />}
+              />
+            )}
             {appraised?.pointForecasts.MonthlyAvgSavings !== undefined ? (
               <ConceptMetricCard
                 conceptId="monthly-cash-benefit"
@@ -108,17 +102,30 @@ export function FinancialDeepDive({
                     reading={readMetric(appraised, "MonthlyAvgSavings")}
                   />
                 }
-                valueColor={gainLossColor(
-                  appraised.pointForecasts.MonthlyAvgSavings,
-                )}
               />
             ) : null}
+            {appraised && (
+              <ConceptMetricCard
+                conceptId="payback-period"
+                value={<ReadingText reading={payback} />}
+                footer={<Range range={readRange(appraised, "PBP")} />}
+              />
+            )}
             {appraised?.pointForecasts.SuccessRate !== undefined ? (
               <RiskGauge successRate={appraised.pointForecasts.SuccessRate} />
             ) : null}
           </div>
 
-          {!appraised && (
+          {appraised ? (
+            <>
+              <SecondaryMetrics appraised={appraised} />
+              <CashFlowChart
+                appraised={appraised}
+                payback={payback}
+                scenarioLabel={selected.label}
+              />
+            </>
+          ) : (
             <Alert
               mt="md"
               color={availability === "fully-funded" ? "teal" : "yellow"}
@@ -129,8 +136,6 @@ export function FinancialDeepDive({
               {savingsAvailabilityExplanation[availability]}
             </Alert>
           )}
-
-          <SecondaryMetrics result={result} />
         </>
       )}
     </div>
@@ -143,17 +148,16 @@ const SECONDARY_METRICS = [
   { metric: "DPP", conceptId: "discounted-payback-period" },
 ] as const;
 
-function SecondaryMetrics({ result }: { result: FinancialResults }) {
-  const appraised = appraisedFigures(result);
-  if (!appraised) return null;
-
+function SecondaryMetrics({ appraised }: { appraised: AppraisedPackage }) {
   return (
-    <div className={classes.finExtras}>
+    <div className={`${classes.finGrid} ${classes.finExtras}`}>
       {SECONDARY_METRICS.map(({ metric, conceptId }) => (
         <span key={metric}>
-          <b>{relifeConcepts[conceptId].label}</b>{" "}
-          <ReadingText reading={readMetric(appraised, metric)} />{" "}
-          <ConceptExplainer conceptId={conceptId} />
+          {relifeConcepts[conceptId].label}{" "}
+          <ConceptExplainer conceptId={conceptId} />{" "}
+          <b>
+            <ReadingText reading={readMetric(appraised, metric)} />
+          </b>
         </span>
       ))}
     </div>

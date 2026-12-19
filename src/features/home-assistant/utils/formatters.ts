@@ -1,12 +1,34 @@
 /**
- * HRA health formatting and re-exports from shared utils.
+ * HRA health and carbon formatting and re-exports from shared utils.
  */
-import { formatFixed } from "../../../utils/formatters";
+import { computeLifetimeCarbonKgCo2e } from "../../../services/carrierSavingsService";
+import { formatDecimal, formatFixed } from "../../../utils/formatters";
+import type { RenovationScenario } from "../context/types";
 
 export * from "../../../utils/formatters";
 
 const DAYS_PER_DALY = 365;
 const ABSOLUTE_DECIMALS = 2;
+const KG_PER_TONNE = 1000;
+
+export function formatCarbonTonnes(kg: number | undefined): string {
+  return kg === undefined ? "—" : formatDecimal(kg / KG_PER_TONNE);
+}
+
+export function formatLifetimeCarbon(
+  scenario: RenovationScenario | undefined,
+  projectLifetimeYears: number,
+): string {
+  return formatCarbonTonnes(
+    computeLifetimeCarbonKgCo2e({
+      // Doing nothing installs no materials.
+      embodiedCarbonKgCo2e:
+        scenario?.id === "current" ? 0 : scenario?.embodiedCarbonKgCo2e,
+      annualOperationalEmissionsTonCo2e: scenario?.annualEmissionsTonCo2e,
+      projectLifetimeYears,
+    }),
+  );
+}
 
 export function toHealthyLifeDays(
   daly: number | undefined,

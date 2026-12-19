@@ -6,7 +6,7 @@
  * details of the selected package.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Accordion,
   Alert,
@@ -17,15 +17,11 @@ import {
   ThemeIcon,
   Title,
 } from "@mantine/core";
-import { IconLayoutGrid, IconTable } from "@tabler/icons-react";
+import { IconLayoutGrid } from "@tabler/icons-react";
 import { useHomeAssistant } from "../../hooks/useHomeAssistant";
 import { useHomeAssistantServices } from "../../hooks/useHomeAssistantServices";
-import { readMetric } from "../../../../services/appraisalReadout";
-import { appraisedFigures } from "../../../../services/savingsState";
 import { BreakEvenDeepDive } from "../results/BreakEvenDeepDive";
-import { CashFlowChart } from "../results/CashFlowChart";
 import { CompareAllTable } from "../results/CompareAllTable";
-import { EnergyCostChart } from "../results/EnergyCostChart";
 import { EnergyDeepDive } from "../results/EnergyDeepDive";
 import { FinancialDeepDive } from "../results/FinancialDeepDive";
 import { RecommendationHero } from "../results/RecommendationHero";
@@ -131,6 +127,8 @@ export function ResultsStep() {
   const [selectedDetailId, setSelectedDetailId] = useState<ScenarioId | null>(
     null,
   );
+  const [openPanel, setOpenPanel] = useState<string | null>(null);
+  const detailsControl = useRef<HTMLButtonElement>(null);
   const winnerId = ranking?.[0]?.scenarioId ?? null;
 
   // Snap the deep-dive selection to the winner when it changes, using the
@@ -155,7 +153,6 @@ export function ResultsStep() {
   const selectedResult = selectedScenario
     ? financialResults[selectedScenario.id]
     : undefined;
-  const selectedAppraisal = appraisedFigures(selectedResult);
   const selectedBreakEven = selectedScenario
     ? breakEvenEstimates[selectedScenario.id]
     : undefined;
@@ -167,8 +164,13 @@ export function ResultsStep() {
     dispatch({ type: "SELECT_PERSONA", persona: personaId });
   };
 
-  const handleSelectScenario = (scenarioId: ScenarioId) => {
+  const revealScenario = (scenarioId: ScenarioId) => {
     setSelectedDetailId(scenarioId);
+    setOpenPanel(PACKAGE_DETAILS);
+    requestAnimationFrame(() => {
+      detailsControl.current?.focus({ preventScroll: true });
+      detailsControl.current?.scrollIntoView({ behavior: "smooth" });
+    });
   };
 
   // Validate the archetype match. Unusable matches block the Results step
@@ -276,92 +278,86 @@ export function ResultsStep() {
           selectedPersona={selectedPersona}
           selectedScenarioId={fallbackSelectedId}
           onSelectPersona={handleSelectPersona}
-          onSelectScenario={handleSelectScenario}
+          onSelectScenario={revealScenario}
         />
       )}
 
       <section className={classes.panel} aria-label="Comparison">
-        <div className={classes.panelHead}>
-          <IconTable size={16} />
-          <h3>Compare all packages</h3>
-        </div>
         <CompareAllTable
           current={currentScenario}
           rankedScenarios={rankedScenarios}
           financialResults={financialResults}
           breakEvenEstimates={isAssessment ? undefined : breakEvenEstimates}
           projectLifetime={state.building.projectLifetime}
+          gasTariffEurPerKwh={gasTariff.eurPerKwh}
+          electricityTariffEurPerKwh={electricityTariff.eurPerKwh}
           ranking={ranking}
-          onSelectScenario={handleSelectScenario}
+          onSelectScenario={revealScenario}
         />
       </section>
 
-      <EnergyCostChart
-        current={currentScenario}
-        rankedScenarios={rankedScenarios}
-        gasTariffEurPerKwh={gasTariff.eurPerKwh}
-        electricityTariffEurPerKwh={electricityTariff.eurPerKwh}
-      />
-
       {rankedScenarios.length > 0 ? (
         <Accordion
+          classNames={{ content: classes.details }}
           chevronPosition="right"
           variant="default"
-          defaultValue={PACKAGE_DETAILS}
+          transitionDuration={0}
+          value={openPanel}
+          onChange={setOpenPanel}
         >
           <Accordion.Item value={PACKAGE_DETAILS}>
             <Accordion.Control
+              ref={detailsControl}
+              style={{ scrollMarginTop: "var(--app-shell-header-height)" }}
               icon={
                 <ThemeIcon color="gray" variant="transparent" size="sm">
                   <IconLayoutGrid size={16} />
                 </ThemeIcon>
               }
             >
-              Package details
+              <Flex component="span" align="center" justify="space-between">
+                Package details
+                <Text span size="xs" c="dimmed" visibleFrom="sm" mr="md">
+                  {isAssessment
+                    ? "Energy, financials and cash flow"
+                    : "Measures, energy and financials"}
+                </Text>
+              </Flex>
             </Accordion.Control>
             <Accordion.Panel>
-              <Stack gap="md">
-                <ScenarioTabs
-                  rankedScenarios={rankedScenarios}
-                  winnerId={winnerId}
-                  selectedScenarioId={fallbackSelectedId}
-                  onSelectScenario={handleSelectScenario}
-                />
+              <ScenarioTabs
+                rankedScenarios={rankedScenarios}
+                winnerId={winnerId}
+                selectedScenarioId={fallbackSelectedId}
+                onSelectScenario={setSelectedDetailId}
+              />
 
-                {selectedScenario && currentScenario ? (
-                  <div className={shared.deepCols}>
-                    <EnergyDeepDive
-                      current={currentScenario}
-                      selected={selectedScenario}
-                      floorArea={state.estimation?.simulated.modeledFloorArea}
-                    />
-                    {isAssessment ? (
-                      <FinancialDeepDive
-                        selected={selectedScenario}
-                        result={selectedResult}
-                        funding={funding}
-                      />
-                    ) : selectedBreakEven ? (
-                      <BreakEvenDeepDive estimate={selectedBreakEven} />
-                    ) : null}
-                  </div>
-                ) : (
-                  <Text c="dimmed" size="sm">
-                    Select a package above to inspect its details.
-                  </Text>
-                )}
-
-                {selectedAppraisal?.cashFlowData ? (
-                  <CashFlowChart
-                    data={selectedAppraisal.cashFlowData}
-                    payback={readMetric(selectedResult?.appraisal, "PBP")}
-                    projectLifetime={
-                      state.building.projectLifetime ?? undefined
-                    }
-                    scenarioLabel={selectedScenario?.label}
+              {selectedScenario && currentScenario ? (
+                <Stack className={shared.deep} gap="md">
+                  <EnergyDeepDive
+                    current={currentScenario}
+                    selected={selectedScenario}
+                    projectLifetime={state.building.projectLifetime}
+                    floorArea={state.estimation?.simulated.modeledFloorArea}
                   />
-                ) : null}
-              </Stack>
+                  {isAssessment ? (
+                    <FinancialDeepDive
+                      selected={selectedScenario}
+                      result={selectedResult}
+                      funding={funding}
+                    />
+                  ) : selectedBreakEven ? (
+                    <BreakEvenDeepDive
+                      estimate={selectedBreakEven}
+                      projectLifetime={state.building.projectLifetime}
+                    />
+                  ) : null}
+                </Stack>
+              ) : (
+                <Text c="dimmed" size="sm">
+                  Select a package above to inspect its details.
+                </Text>
+              )}
             </Accordion.Panel>
           </Accordion.Item>
         </Accordion>

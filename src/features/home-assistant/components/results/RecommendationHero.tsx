@@ -1,7 +1,6 @@
 /**
  * RecommendationHero — top hero band of the HRA Results screen.
- * Combines a "recommended pick" card (left) with a priority profile picker
- * and full ranking list (right), driven by the active MCDA persona.
+ * The recommendation and priority picker sit above the full ranking.
  */
 
 import { relifeConcepts } from "../../../../constants/relifeConcepts";
@@ -118,7 +117,7 @@ export function RecommendationHero({
         </div>
       </section>
 
-      <aside className={shared.side}>
+      <aside className={classes.priorities}>
         <div className={shared.sideCard}>
           <div className={shared.sideTitle}>
             <h3>Your priorities</h3>
@@ -152,7 +151,7 @@ export function RecommendationHero({
           </div>
         </div>
 
-        <div className={shared.sideCard}>
+        <div className={`${shared.sideCard} ${classes.ranking}`}>
           <div className={shared.sideTitle}>
             <h3>Full ranking</h3>
             <Text size="xs" c="dimmed" component="span">
@@ -162,7 +161,7 @@ export function RecommendationHero({
                   Updating…
                 </Group>
               ) : (
-                `${rankedScenarios.length} packages`
+                formatCount(rankedScenarios.length, "package")
               )}
             </Text>
           </div>

@@ -1,28 +1,20 @@
-/**
- * EnergyCostChart — heating & cooling running cost today and for every
- * package.
- *
- * Deliberately NOT called an energy bill: the carrier breakdown derives from
- * delivered energy, which covers HVAC end uses only. Hot water, lighting and
- * appliances are excluded, so this figure is well below a household bill.
- *
- * Prices come from the same tariffs and the same pricing function that
- * FinancialService uses to build the risk-assessment request, so this chart
- * cannot contradict the savings figures derived from that request.
- */
-
-import { Group, Progress, Stack, Text } from "@mantine/core";
-import { IconChartBar } from "@tabler/icons-react";
+/** Heating and cooling at the same tariffs used by the financial assessment. */
+import { Table, Text } from "@mantine/core";
+import { ConceptLabel } from "../../../../components/shared/ConceptLabel";
 import { computeCarrierAnnualCostEur } from "../../../../services/carrierSavingsService";
-import { getScenarioColor } from "../../utils/colorUtils";
-import { formatApproxCurrency } from "../../utils/formatters";
 import type { RenovationScenario } from "../../context/types";
+import { gainLossColor, getScenarioColor } from "../../utils/colorUtils";
+import {
+  calculatePercentChange,
+  formatApproxCurrency,
+  formatNumber,
+} from "../../utils/formatters";
 import classes from "./ResultsLayout.module.css";
-import { ColorDot } from "../../../../components/shared/ResultAtoms";
 
-const PERCENT_PER_RATIO = 100;
+const DOT_COUNT = 100;
+const DOT_ROWS = 5;
 
-interface EnergyCostChartProps {
+export interface EnergyCostChartProps {
   current: RenovationScenario | undefined;
   /** Packages in rank order. */
   rankedScenarios: RenovationScenario[];
@@ -45,62 +37,86 @@ export function EnergyCostChart({
         }
       : null;
 
-  const bars = [
-    ...(current ? [{ ...current, label: "Today" }] : []),
-    ...rankedScenarios,
-  ].flatMap((scenario) =>
-    scenario.carrierBreakdown && tariffs
-      ? [
-          {
-            id: scenario.id,
-            label: scenario.label,
-            cost: computeCarrierAnnualCostEur(
-              scenario.carrierBreakdown,
-              tariffs,
-            ),
-          },
-        ]
-      : [],
-  );
-
-  const highestCost = Math.max(...bars.map((bar) => bar.cost));
+  // Keep the column even when a package cannot be priced.
+  const costs = [current, ...rankedScenarios].map((scenario) => ({
+    id: scenario?.id ?? "current",
+    cost:
+      scenario?.carrierBreakdown && tariffs
+        ? computeCarrierAnnualCostEur(scenario.carrierBreakdown, tariffs)
+        : undefined,
+  }));
+  const today = costs[0].cost;
+  const highest = Math.max(...costs.map(({ cost }) => cost ?? 0));
 
   return (
-    <section className={classes.panel} aria-label="Running cost">
-      <div className={classes.panelHead}>
-        <IconChartBar size={16} />
-        <h3>Space heating and cooling running cost</h3>
-      </div>
-
-      {!current?.carrierBreakdown || bars.length < 2 || highestCost <= 0 ? (
-        <Text size="sm" c="dimmed">
-          Running cost unavailable.
+    <Table.Tr className={classes.costRow}>
+      <Table.Th scope="row">
+        <ConceptLabel conceptId="annual-running-cost" withUnit={false} />
+        <Text size="xs" c="dimmed">
+          Space heating and cooling
         </Text>
-      ) : (
-        <>
-          <Stack gap="sm">
-            {bars.map((bar) => (
-              <div key={bar.id}>
-                <Group justify="space-between" wrap="nowrap" align="flex-end">
-                  <Group gap="xs" wrap="nowrap">
-                    <ColorDot color={getScenarioColor(bar.id)} />
-                    <Text size="sm">{bar.label}</Text>
-                  </Group>
-                  <Text size="sm" fw={600}>
-                    {formatApproxCurrency(bar.cost)}
-                  </Text>
-                </Group>
-                <Progress
-                  value={(bar.cost / highestCost) * PERCENT_PER_RATIO}
-                  color={`${getScenarioColor(bar.id)}.6`}
-                  size="lg"
-                  mt={4}
-                />
-              </div>
-            ))}
-          </Stack>
-        </>
-      )}
-    </section>
+        {highest > 0 && (
+          <Text size="xs" c="dimmed" mt="md" className={classes.dotKey}>
+            1 dot = 1% of the highest cost
+          </Text>
+        )}
+      </Table.Th>
+      {costs.map(({ id, cost }) => {
+        if (cost === undefined) {
+          return (
+            <Table.Td key={id} c="dimmed" fw={400}>
+              Unavailable
+            </Table.Td>
+          );
+        }
+        const change =
+          today !== undefined && today > 0
+            ? Math.round(calculatePercentChange(today, cost))
+            : undefined;
+        const filled =
+          highest > 0 ? Math.round((cost / highest) * DOT_COUNT) : 0;
+        return (
+          <Table.Td key={id} c={id === "current" ? "dimmed" : undefined}>
+            <strong className={classes.cost}>
+              {formatApproxCurrency(cost)}
+            </strong>
+            <Text
+              size="xs"
+              fw={500}
+              c={change ? gainLossColor(-change) : "dimmed"}
+            >
+              {id === "current"
+                ? "Current cost"
+                : change !== undefined &&
+                  (change === 0
+                    ? "Similar cost"
+                    : `${formatNumber(Math.abs(change))}% ${change < 0 ? "less" : "more"}`)}
+            </Text>
+            {highest > 0 && (
+              <svg
+                className={classes.dots}
+                viewBox="0 0 200 50"
+                color={`var(--mantine-color-${getScenarioColor(id)}-6)`}
+                aria-hidden="true"
+              >
+                {Array.from({ length: DOT_COUNT }, (_, i) => (
+                  <circle
+                    key={i}
+                    cx={5 + 10 * Math.floor(i / DOT_ROWS)}
+                    cy={5 + 10 * (i % DOT_ROWS)}
+                    r="3.6"
+                    fill={
+                      i < filled
+                        ? "currentColor"
+                        : "var(--mantine-color-gray-2)"
+                    }
+                  />
+                ))}
+              </svg>
+            )}
+          </Table.Td>
+        );
+      })}
+    </Table.Tr>
   );
 }

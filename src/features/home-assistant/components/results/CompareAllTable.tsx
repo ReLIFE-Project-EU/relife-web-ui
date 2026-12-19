@@ -4,14 +4,17 @@
  * header opens it in the details below.
  */
 
-import { Group, Table, Text, UnstyledButton } from "@mantine/core";
-import type { ReactNode } from "react";
-import { ConceptLabel } from "../../../../components/shared/ConceptLabel";
-import { MetricEyebrow } from "../../../../components/shared/MetricEyebrow";
+import { Group, Table, Tabs, Text, UnstyledButton } from "@mantine/core";
+import { IconCalendar, IconChevronDown, IconTable } from "@tabler/icons-react";
+import { useState, type ReactNode } from "react";
+import { ConceptExplainer } from "../../../../components/shared/ConceptExplainer";
 import { ReadingText } from "../../../../components/shared/ReadingText";
-import type { ConceptId } from "../../../../constants/relifeConcepts";
+import {
+  compactConceptLabel,
+  relifeConcepts,
+  type ConceptId,
+} from "../../../../constants/relifeConcepts";
 import { readMetric } from "../../../../services/appraisalReadout";
-import { computeLifetimeCarbonKgCo2e } from "../../../../services/carrierSavingsService";
 import {
   appraisedFigures,
   savingsAvailabilityLabel,
@@ -25,25 +28,26 @@ import type {
   ScenarioId,
 } from "../../context/types";
 import {
+  formatCarbonTonnes,
+  formatCount,
   formatCurrency,
   formatDecimal,
   formatHealthyLifeDays,
   formatHealthyLifeDaysSaved,
+  formatLifetimeCarbon,
   formatNumber,
+  formatPercent,
   toHealthyLifeDays,
 } from "../../utils/formatters";
+import { EnergyCostChart, type EnergyCostChartProps } from "./EnergyCostChart";
 import classes from "./ResultsLayout.module.css";
-import { ColorDot, ScoreBar } from "../../../../components/shared/ResultAtoms";
+import { ColorDot } from "../../../../components/shared/ResultAtoms";
 import { gainLossColor, getScenarioColor } from "../../utils/colorUtils";
 
-const KG_PER_TONNE = 1000;
 const PERCENT_PER_RATIO = 100;
 const EMPTY = "—";
 
-interface CompareAllTableProps {
-  current: RenovationScenario | undefined;
-  /** Packages in rank order. */
-  rankedScenarios: RenovationScenario[];
+interface CompareAllTableProps extends EnergyCostChartProps {
   financialResults: Record<ScenarioId, FinancialResults>;
   /** Given in the break-even analysis, which has no ranking or appraisal. */
   breakEvenEstimates?: Record<ScenarioId, BreakEvenEstimate>;
@@ -56,39 +60,25 @@ interface MetricRow {
   conceptId: ConceptId;
   /** Cells are bare numbers, so the row label carries the unit. */
   withUnit?: boolean;
-  today: ReactNode;
+  today?: ReactNode;
   cell: (scenario: RenovationScenario) => ReactNode;
 }
 
-interface MetricGroup {
-  title?: string;
-  rows: MetricRow[];
-}
-
 export function CompareAllTable({
-  current,
-  rankedScenarios,
   financialResults,
   breakEvenEstimates,
   projectLifetime,
   ranking,
   onSelectScenario,
+  ...costProps
 }: CompareAllTableProps) {
+  const { current, rankedScenarios } = costProps;
+  const [view, setView] = useState("overview");
+  const showAll = view === "all";
   const winnerId = ranking?.[0]?.scenarioId ?? null;
   const scoreById = new Map(
     (ranking ?? []).map((entry) => [entry.scenarioId, entry.score]),
   );
-  const tonnes = (kg: number | undefined) =>
-    kg === undefined ? EMPTY : formatDecimal(kg / KG_PER_TONNE);
-  const lifetimeCarbonKg = (
-    scenario: RenovationScenario | undefined,
-    embodiedCarbonKgCo2e: number | undefined,
-  ) =>
-    computeLifetimeCarbonKgCo2e({
-      embodiedCarbonKgCo2e,
-      annualOperationalEmissionsTonCo2e: scenario?.annualEmissionsTonCo2e,
-      projectLifetimeYears: projectLifetime,
-    });
   const reading = (
     scenario: RenovationScenario,
     metric: "NPV" | "PBP" | "MonthlyAvgSavings",
@@ -98,127 +88,103 @@ export function CompareAllTable({
     />
   );
 
-  const breakEvenRows: MetricRow[] = [
+  const maintenance: MetricRow = {
+    conceptId: "annual-maintenance-cost",
+    cell: (scenario) => {
+      const estimate = breakEvenEstimates?.[scenario.id];
+      return estimate ? formatCurrency(estimate.annualMaintenanceCost) : EMPTY;
+    },
+  };
+
+  const rankingScore: MetricRow = {
+    conceptId: "ranking-score",
+    cell: (scenario) => {
+      const score = scoreById.get(scenario.id);
+      return score === undefined
+        ? EMPTY
+        : formatPercent(score * PERCENT_PER_RATIO);
+    },
+  };
+
+  const sharedRows: MetricRow[] = [
     {
-      conceptId: "annual-maintenance-cost",
-      today: EMPTY,
+      conceptId: "break-even-investment",
       cell: (scenario) => {
         const estimate = breakEvenEstimates?.[scenario.id];
-        return estimate
-          ? formatCurrency(estimate.annualMaintenanceCost)
-          : EMPTY;
+        if (estimate?.kind === "skipped") {
+          return savingsAvailabilityLabel[
+            skipReasonAvailability(estimate.reason)
+          ];
+        }
+        const investment = breakEvenEstimates
+          ? estimate?.investment
+          : appraisedFigures(financialResults[scenario.id])
+              ?.breakEvenInvestment;
+        return investment ? formatCurrency(investment.P50) : EMPTY;
       },
     },
     {
-      conceptId: "break-even-investment",
-      today: EMPTY,
-      cell: (scenario) => {
-        const estimate = breakEvenEstimates?.[scenario.id];
-        if (!estimate) return EMPTY;
-        return estimate.kind === "estimated"
-          ? formatCurrency(estimate.investment.P50)
-          : savingsAvailabilityLabel[skipReasonAvailability(estimate.reason)];
-      },
+      conceptId: "annual-building-thermal-needs",
+      withUnit: true,
+      today: current ? formatNumber(current.annualEnergyNeeds) : EMPTY,
+      cell: (scenario) => formatNumber(scenario.annualEnergyNeeds),
+    },
+    {
+      conceptId: "operational-co2-emissions",
+      withUnit: true,
+      today:
+        current?.annualEmissionsTonCo2e !== undefined
+          ? formatDecimal(current.annualEmissionsTonCo2e)
+          : EMPTY,
+      cell: (scenario) =>
+        scenario.annualEmissionsTonCo2e !== undefined
+          ? formatDecimal(scenario.annualEmissionsTonCo2e)
+          : EMPTY,
     },
   ];
 
-  const rankingGroup: MetricGroup = {
-    rows: [
-      {
-        conceptId: "ranking-score",
-        today: EMPTY,
-        cell: (scenario) => {
-          const score = scoreById.get(scenario.id);
-          return score === undefined ? (
-            EMPTY
-          ) : (
-            <ScoreBar
-              color={getScenarioColor(scenario.id)}
-              pct={score * PERCENT_PER_RATIO}
-            />
-          );
-        },
-      },
-    ],
-  };
-
-  const sharedGroups: MetricGroup[] = [
+  const carbonAndHealth: MetricRow[] = [
     {
-      title: "Energy & health",
-      rows: [
-        {
-          conceptId: "annual-building-thermal-needs",
-          withUnit: true,
-          today: current ? formatNumber(current.annualEnergyNeeds) : EMPTY,
-          cell: (scenario) => formatNumber(scenario.annualEnergyNeeds),
-        },
-        {
-          conceptId: "thermal-health-impact",
-          today: formatHealthyLifeDays(
-            toHealthyLifeDays(current?.annualThermalDalyPerPerson),
-          ),
-          cell: (scenario) =>
-            formatHealthyLifeDaysSaved(
-              toHealthyLifeDays(scenario.avoidedThermalDalyPerPerson),
-            ),
-        },
-      ],
+      conceptId: "whole-life-carbon",
+      withUnit: true,
+      today: formatLifetimeCarbon(current, projectLifetime),
+      cell: (scenario) => formatLifetimeCarbon(scenario, projectLifetime),
     },
     {
-      title: "Carbon",
-      rows: [
-        {
-          conceptId: "operational-co2-emissions",
-          withUnit: true,
-          today:
-            current?.annualEmissionsTonCo2e !== undefined
-              ? formatDecimal(current.annualEmissionsTonCo2e)
-              : EMPTY,
-          cell: (scenario) =>
-            scenario.annualEmissionsTonCo2e !== undefined
-              ? formatDecimal(scenario.annualEmissionsTonCo2e)
-              : EMPTY,
-        },
-        {
-          conceptId: "embodied-carbon",
-          withUnit: true,
-          today: EMPTY,
-          cell: (scenario) => tonnes(scenario.embodiedCarbonKgCo2e),
-        },
-        {
-          conceptId: "whole-life-carbon",
-          withUnit: true,
-          // Doing nothing installs no materials.
-          today: tonnes(lifetimeCarbonKg(current, 0)),
-          cell: (scenario) =>
-            tonnes(lifetimeCarbonKg(scenario, scenario.embodiedCarbonKgCo2e)),
-        },
-      ],
+      conceptId: "embodied-carbon",
+      withUnit: true,
+      cell: (scenario) => formatCarbonTonnes(scenario.embodiedCarbonKgCo2e),
+    },
+    {
+      conceptId: "thermal-health-impact",
+      today: formatHealthyLifeDays(
+        toHealthyLifeDays(current?.annualThermalDalyPerPerson),
+      ),
+      cell: (scenario) =>
+        formatHealthyLifeDaysSaved(
+          toHealthyLifeDays(scenario.avoidedThermalDalyPerPerson),
+        ),
     },
   ];
 
   const appraisalRows: MetricRow[] = [
     {
       conceptId: "investment",
-      today: EMPTY,
       cell: (scenario) => {
         const capex = financialResults[scenario.id]?.capitalExpenditure;
         return capex === undefined ? EMPTY : formatCurrency(capex);
       },
     },
     {
-      conceptId: "break-even-investment",
-      today: EMPTY,
-      cell: (scenario) => {
-        const breakEven = appraisedFigures(
-          financialResults[scenario.id],
-        )?.breakEvenInvestment;
-        return breakEven ? formatCurrency(breakEven.P50) : EMPTY;
-      },
+      conceptId: "payback-period",
+      cell: (scenario) => reading(scenario, "PBP"),
+    },
+    {
+      conceptId: "monthly-cash-benefit",
+      cell: (scenario) => reading(scenario, "MonthlyAvgSavings"),
     },
     {
       conceptId: "npv",
-      today: EMPTY,
       cell: (scenario) => (
         <Text
           span
@@ -231,84 +197,89 @@ export function CompareAllTable({
         </Text>
       ),
     },
-    {
-      conceptId: "payback-period",
-      today: EMPTY,
-      cell: (scenario) => reading(scenario, "PBP"),
-    },
-    {
-      conceptId: "monthly-cash-benefit",
-      today: EMPTY,
-      cell: (scenario) => reading(scenario, "MonthlyAvgSavings"),
-    },
   ];
 
-  const groups: MetricGroup[] = breakEvenEstimates
-    ? [...sharedGroups, { title: "Financials", rows: breakEvenRows }]
-    : [
-        rankingGroup,
-        ...sharedGroups,
-        { title: "Financials", rows: appraisalRows },
-      ];
+  const overview = breakEvenEstimates
+    ? [maintenance, ...sharedRows]
+    : appraisalRows;
+  const additional = breakEvenEstimates
+    ? carbonAndHealth
+    : [...sharedRows, ...carbonAndHealth, rankingScore];
+  const rows = showAll ? [...overview, ...additional] : overview;
 
   return (
-    <div className={classes.compareScroll}>
-      <Table className={classes.compare} verticalSpacing="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th />
-            <Table.Th>
-              <Group gap="xs" wrap="nowrap">
-                <ColorDot color={getScenarioColor("current")} />
-                Today
-              </Group>
-            </Table.Th>
-            {rankedScenarios.map((scenario) => (
-              <Table.Th key={scenario.id}>
-                <UnstyledButton
-                  fz="inherit"
-                  fw="inherit"
-                  onClick={() => onSelectScenario(scenario.id)}
-                >
-                  <Group gap="xs" wrap="nowrap" align="flex-start">
-                    <ColorDot color={getScenarioColor(scenario.id)} />
-                    <span>
-                      {scenario.label}
-                      {scenario.id === winnerId ? " #1" : ""}
-                    </span>
-                  </Group>
-                </UnstyledButton>
+    <Tabs value={view} onChange={(value) => value && setView(value)}>
+      <div className={classes.panelHead}>
+        <IconTable size={18} />
+        <h3>Compare all packages</h3>
+        <Tabs.List aria-label="Comparison detail">
+          <Tabs.Tab value="overview">Overview</Tabs.Tab>
+          <Tabs.Tab value="all">All metrics</Tabs.Tab>
+        </Tabs.List>
+      </div>
+      <Tabs.Panel value={view} className={classes.compareScroll}>
+        <Table
+          className={classes.compare}
+          layout="fixed"
+          verticalSpacing="sm"
+          tabularNums
+          style={{ "--columns": rankedScenarios.length + 1 }}
+        >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>
+                <Group gap="xs" c="dimmed" fw={400} fz="sm">
+                  <IconCalendar size={15} />
+                  {projectLifetime}-year analysis
+                </Group>
               </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        {groups.map((group, index) => (
-          <Table.Tbody key={group.title ?? index}>
-            {group.title ? (
-              <Table.Tr>
-                <Table.Th colSpan={rankedScenarios.length + 2}>
-                  <MetricEyebrow>{group.title}</MetricEyebrow>
+              <Table.Th scope="col">
+                <ColorDot color={getScenarioColor("current")} /> Today
+                <Text size="xs" c="dimmed">
+                  No renovation
+                </Text>
+              </Table.Th>
+              {rankedScenarios.map((scenario) => (
+                <Table.Th key={scenario.id} scope="col">
+                  <UnstyledButton
+                    fz="inherit"
+                    fw="inherit"
+                    onClick={() => onSelectScenario(scenario.id)}
+                  >
+                    <ColorDot color={getScenarioColor(scenario.id)} />{" "}
+                    {scenario.label}
+                    {scenario.id === winnerId ? " #1" : ""}
+                    <Text component="span" size="xs" c="dimmed" display="block">
+                      {formatCount(scenario.measures.length, "measure")}{" "}
+                      <IconChevronDown size={12} />
+                    </Text>
+                  </UnstyledButton>
                 </Table.Th>
-              </Table.Tr>
-            ) : null}
-            {group.rows.map((row) => (
+              ))}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            <EnergyCostChart {...costProps} />
+            {rows.map((row) => (
               <Table.Tr key={row.conceptId}>
                 <Table.Th scope="row">
-                  <ConceptLabel
-                    conceptId={row.conceptId}
-                    withUnit={row.withUnit ?? false}
-                    size="xs"
-                  />
+                  {compactConceptLabel(row.conceptId)}{" "}
+                  <ConceptExplainer conceptId={row.conceptId} />
+                  {row.withUnit && (
+                    <Text size="xs" c="dimmed">
+                      {relifeConcepts[row.conceptId].unit}
+                    </Text>
+                  )}
                 </Table.Th>
-                <Table.Td c="dimmed">{row.today}</Table.Td>
+                <Table.Td c="dimmed">{row.today ?? EMPTY}</Table.Td>
                 {rankedScenarios.map((scenario) => (
                   <Table.Td key={scenario.id}>{row.cell(scenario)}</Table.Td>
                 ))}
               </Table.Tr>
             ))}
           </Table.Tbody>
-        ))}
-      </Table>
-    </div>
+        </Table>
+      </Tabs.Panel>
+    </Tabs>
   );
 }

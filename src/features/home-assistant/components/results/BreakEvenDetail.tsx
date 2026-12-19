@@ -18,6 +18,7 @@ export function BreakEvenDetail({
 }: BreakEvenDetailProps) {
   return (
     <Text size="xs" c="dimmed">
+      {gap === undefined && "Estimated break-even range of "}
       {formatCurrency(breakEven.P10)} to {formatCurrency(breakEven.P90)} over{" "}
       {formatYears(lifetimeYears)}
       {gap !== undefined && (

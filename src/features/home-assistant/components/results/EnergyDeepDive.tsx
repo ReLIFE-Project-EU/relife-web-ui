@@ -1,22 +1,20 @@
-/**
- * EnergyDeepDive — left column of the HRA deep-dive panel.
- * Shows thermal needs, system energy use, CO₂, health impact, and
- * the scenario's measure list, all relative to the current home today.
- */
-
-import { Group, Stack, Text } from "@mantine/core";
-import type { ReactNode } from "react";
-import { ConceptMetricCard, DeltaBadge } from "../../../../components/shared";
-import { relifeConcepts } from "../../../../constants/relifeConcepts";
+import { Box, Group, SimpleGrid, Stack, Text } from "@mantine/core";
+import { ConceptExplainer, DeltaBadge } from "../../../../components/shared";
+import {
+  compactConceptLabel,
+  relifeConcepts,
+  type ConceptId,
+} from "../../../../constants/relifeConcepts";
 import { energyPerSquareMetre } from "../../../../services/energyUtils";
 import type { RenovationScenario } from "../../context/types";
-import { getScenarioColor } from "../../utils/colorUtils";
 import {
   calculatePercentChange,
+  formatCarbonTonnes,
   formatCount,
   formatDecimal,
   formatHealthyLifeDays,
   formatHealthyLifeDaysSaved,
+  formatLifetimeCarbon,
   formatNumber,
   formatPercent,
   toHealthyLifeDays,
@@ -29,169 +27,67 @@ const PERCENT_PER_RATIO = 100;
 interface EnergyDeepDiveProps {
   current: RenovationScenario;
   selected: RenovationScenario;
-  /** Floor area of the modeled home (m²). */
+  projectLifetime: number;
   floorArea?: number;
-}
-
-interface PerSquareMetre {
-  selected: number;
-  today: number;
 }
 
 export function EnergyDeepDive({
   current,
   selected,
+  projectLifetime,
   floorArea,
 }: EnergyDeepDiveProps) {
-  const color = getScenarioColor(selected.id);
-  const perSquareMetre = (
-    selectedEnergy: number | undefined,
-    todayEnergy: number | undefined,
-  ): PerSquareMetre | undefined => {
-    const selectedValue = energyPerSquareMetre(selectedEnergy, floorArea);
-    const today = energyPerSquareMetre(todayEnergy, floorArea);
-    return selectedValue !== undefined && today !== undefined
-      ? { selected: selectedValue, today }
-      : undefined;
-  };
-
   return (
-    <div>
-      <h3 className={shared.deepHeading}>Energy &amp; health</h3>
-
-      <div className={shared.tileGrid}>
-        <ConceptMetricCard
+    <div className={shared.deepCols}>
+      <div>
+        <h3 className={shared.deepHeading}>Energy &amp; health</h3>
+        <ComparisonRow
           conceptId="annual-building-thermal-needs"
-          value={formatNumber(selected.annualEnergyNeeds)}
-          withUnit
-          footer={
-            <VersusToday
-              today={formatNumber(current.annualEnergyNeeds)}
-              changePct={calculatePercentChange(
-                current.annualEnergyNeeds,
-                selected.annualEnergyNeeds,
-              )}
-              perSquareMetre={perSquareMetre(
-                selected.annualEnergyNeeds,
-                current.annualEnergyNeeds,
-              )}
-            />
-          }
+          value={selected.annualEnergyNeeds}
+          today={current.annualEnergyNeeds}
+          floorArea={floorArea}
         />
-
         {selected.deliveredTotal !== undefined &&
-        current.deliveredTotal !== undefined ? (
-          <ConceptMetricCard
-            conceptId="system-energy-consumption"
-            value={formatNumber(selected.deliveredTotal)}
-            withUnit
-            footer={
-              <VersusToday
-                today={formatNumber(current.deliveredTotal)}
-                changePct={calculatePercentChange(
-                  current.deliveredTotal,
-                  selected.deliveredTotal,
-                )}
-                perSquareMetre={perSquareMetre(
-                  selected.deliveredTotal,
-                  current.deliveredTotal,
-                )}
-              />
-            }
-          />
-        ) : null}
-
+          current.deliveredTotal !== undefined && (
+            <ComparisonRow
+              conceptId="system-energy-consumption"
+              value={selected.deliveredTotal}
+              today={current.deliveredTotal}
+              floorArea={floorArea}
+            />
+          )}
         {selected.annualEmissionsTonCo2e !== undefined &&
-        current.annualEmissionsTonCo2e !== undefined ? (
-          <ConceptMetricCard
-            conceptId="operational-co2-emissions"
-            value={formatDecimal(selected.annualEmissionsTonCo2e)}
-            withUnit
-            footer={
-              <VersusToday
-                today={formatDecimal(current.annualEmissionsTonCo2e)}
-                changePct={calculatePercentChange(
-                  current.annualEmissionsTonCo2e,
-                  selected.annualEmissionsTonCo2e,
-                )}
-              />
-            }
-          />
-        ) : null}
-
-        <ConceptMetricCard
+          current.annualEmissionsTonCo2e !== undefined && (
+            <ComparisonRow
+              conceptId="operational-co2-emissions"
+              value={selected.annualEmissionsTonCo2e}
+              today={current.annualEmissionsTonCo2e}
+              format={formatDecimal}
+            />
+          )}
+        <DetailRow
           conceptId="thermal-health-impact"
           value={formatHealthyLifeDaysSaved(
             toHealthyLifeDays(selected.avoidedThermalDalyPerPerson),
           )}
-          footer={
-            <FooterLine>
-              vs.{" "}
-              {formatHealthyLifeDays(
-                toHealthyLifeDays(current.annualThermalDalyPerPerson),
-              )}{" "}
-              today
-            </FooterLine>
-          }
+          detail={`${formatHealthyLifeDays(toHealthyLifeDays(current.annualThermalDalyPerPerson))} today`}
         />
       </div>
 
-      {selected.pvGeneration !== undefined ? (
-        <div className={classes.block}>
-          <div className={shared.deepEyebrow}>Solar PV</div>
-          <div className={shared.tileGrid}>
-            <ConceptMetricCard
-              conceptId="pv-generation"
-              value={formatNumber(selected.pvGeneration)}
-              withUnit
-            />
-            {selected.pvSelfConsumption !== undefined ? (
-              <ConceptMetricCard
-                conceptId="pv-self-consumption"
-                value={formatNumber(selected.pvSelfConsumption)}
-                withUnit
-                footer={
-                  selected.pvSelfConsumptionRate !== undefined ? (
-                    <FooterLine>
-                      {formatPercent(
-                        selected.pvSelfConsumptionRate * PERCENT_PER_RATIO,
-                      )}{" "}
-                      of generation
-                    </FooterLine>
-                  ) : undefined
-                }
-              />
-            ) : null}
-            {selected.pvGridExport !== undefined ? (
-              <ConceptMetricCard
-                conceptId="pv-grid-export"
-                value={formatNumber(selected.pvGridExport)}
-                withUnit
-              />
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      <div className={classes.block}>
-        <div className={shared.deepEyebrow}>Measures included</div>
-        <div
-          className={shared.measures}
-          style={
-            {
-              "--accent-color": `var(--mantine-color-${color}-6)`,
-            } as React.CSSProperties
-          }
-        >
-          <div className={shared.measuresHead}>
-            <Text size="sm" fw={600}>
+      <Stack gap="md">
+        <div>
+          <Group justify="space-between" gap="xs" wrap="nowrap">
+            <h3 className={shared.deepHeading}>Measures included</h3>
+            <Text size="xs" c="dimmed">
               {formatCount(selected.measures.length, "measure")}
             </Text>
-          </div>
-          {selected.measures.length > 0 ? (
-            <ul className={shared.measuresList}>
-              {selected.measures.map((measure, idx) => (
-                <li key={idx}>{measure}</li>
+          </Group>
+          {selected.measures.length ? (
+            <ul className={classes.measuresList}>
+              {selected.measures.map((measure) => (
+                <li className={classes.detailRow} key={measure}>
+                  {measure}
+                </li>
               ))}
             </ul>
           ) : (
@@ -200,42 +96,127 @@ export function EnergyDeepDive({
             </Text>
           )}
         </div>
-      </div>
+
+        <div>
+          <h3 className={shared.deepHeading}>Carbon</h3>
+          <DetailRow
+            conceptId="embodied-carbon"
+            value={formatCarbonTonnes(selected.embodiedCarbonKgCo2e)}
+          />
+          <DetailRow
+            conceptId="whole-life-carbon"
+            value={formatLifetimeCarbon(selected, projectLifetime)}
+          />
+        </div>
+      </Stack>
+
+      {selected.pvGeneration !== undefined && (
+        <Box style={{ gridColumn: "1 / -1" }}>
+          <h3 className={shared.deepHeading}>Solar PV</h3>
+          <SimpleGrid
+            cols={{ base: 1, sm: 3 }}
+            spacing="xl"
+            verticalSpacing={0}
+          >
+            <DetailRow
+              conceptId="pv-generation"
+              value={formatNumber(selected.pvGeneration)}
+            />
+            {selected.pvSelfConsumption !== undefined && (
+              <DetailRow
+                conceptId="pv-self-consumption"
+                value={formatNumber(selected.pvSelfConsumption)}
+                detail={
+                  selected.pvSelfConsumptionRate !== undefined
+                    ? `${formatPercent(selected.pvSelfConsumptionRate * PERCENT_PER_RATIO)} of generation`
+                    : undefined
+                }
+              />
+            )}
+            {selected.pvGridExport !== undefined && (
+              <DetailRow
+                conceptId="pv-grid-export"
+                value={formatNumber(selected.pvGridExport)}
+              />
+            )}
+          </SimpleGrid>
+        </Box>
+      )}
     </div>
   );
 }
 
-function FooterLine({ children }: { children: ReactNode }) {
+function ComparisonRow({
+  conceptId,
+  value,
+  today,
+  floorArea,
+  format = formatNumber,
+}: {
+  conceptId: ConceptId;
+  value: number;
+  today: number;
+  floorArea?: number;
+  format?: (value: number) => string;
+}) {
+  const perM2 = energyPerSquareMetre(value, floorArea);
+  const todayPerM2 = energyPerSquareMetre(today, floorArea);
+
   return (
-    <Group gap={6} c="dimmed" fz="xs">
-      {children}
-    </Group>
+    <DetailRow
+      conceptId={conceptId}
+      value={format(value)}
+      detail={`${format(today)} today`}
+      change={calculatePercentChange(today, value)}
+      intensity={
+        perM2 !== undefined && todayPerM2 !== undefined
+          ? `${formatNumber(perM2)} ${relifeConcepts["energy-intensity"].unit}, ${formatNumber(todayPerM2)} today`
+          : undefined
+      }
+    />
   );
 }
 
-/** The tile states the unit once, so today's figure is a bare number. */
-function VersusToday({
-  today,
-  changePct,
-  perSquareMetre,
+function DetailRow({
+  conceptId,
+  value,
+  detail,
+  change,
+  intensity,
 }: {
-  today: string;
-  changePct: number;
-  perSquareMetre?: PerSquareMetre;
+  conceptId: ConceptId;
+  value: string;
+  detail?: string;
+  change?: number;
+  intensity?: string;
 }) {
   return (
-    <Stack gap={2}>
-      <FooterLine>
-        <DeltaBadge delta={changePct} higherIsBetter={false} />
-        vs. {today} today
-      </FooterLine>
-      {perSquareMetre ? (
-        <FooterLine>
-          {formatNumber(perSquareMetre.selected)}{" "}
-          {relifeConcepts["energy-intensity"].unit},{" "}
-          {formatNumber(perSquareMetre.today)} today
-        </FooterLine>
-      ) : null}
-    </Stack>
+    <div className={classes.detailRow}>
+      <div>
+        {compactConceptLabel(conceptId)}{" "}
+        <ConceptExplainer conceptId={conceptId} />
+        {conceptId !== "thermal-health-impact" && (
+          <Text size="xs" c="dimmed">
+            {relifeConcepts[conceptId].unit}
+          </Text>
+        )}
+        {intensity && (
+          <Text size="xs" c="dimmed">
+            {intensity}
+          </Text>
+        )}
+      </div>
+      <div>
+        <Group justify="flex-end" gap="xs" wrap="nowrap">
+          {change !== undefined && <DeltaBadge delta={change} />}
+          <strong>{value}</strong>
+        </Group>
+        {detail && (
+          <Text size="xs" c="dimmed">
+            {detail}
+          </Text>
+        )}
+      </div>
+    </div>
   );
 }

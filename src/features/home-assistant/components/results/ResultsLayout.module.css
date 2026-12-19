@@ -2,7 +2,7 @@
   background: var(--mantine-color-body);
   border: 1px solid var(--mantine-color-gray-2);
   border-radius: var(--mantine-radius-md);
-  padding: var(--mantine-spacing-lg);
+  padding: clamp(10px, 3vw, var(--mantine-spacing-lg));
 }
 
 .block {
@@ -16,8 +16,8 @@
 }
 
 .persona {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: var(--mantine-spacing-xs);
 }
 
@@ -85,24 +85,170 @@
   line-height: 1.3;
 }
 
+.priorities {
+  display: contents;
+}
+
+.ranking {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 950px) {
+  .priorities .ranking {
+    display: grid;
+    grid-template-columns: 17% 1fr;
+    gap: var(--mantine-spacing-md);
+    align-items: center;
+    padding-block: var(--mantine-spacing-xs);
+  }
+
+  .ranking > div:first-child {
+    flex-direction: column;
+    align-items: start;
+    margin: 0;
+  }
+
+  .ranking ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+}
+
 .rankNotice {
   font-size: 12px;
   color: var(--mantine-color-gray-7);
   padding: 8px 12px;
 }
 
-.finExtras {
-  margin-top: var(--mantine-spacing-sm);
-  font-size: 13px;
-  color: var(--mantine-color-gray-7);
+.details [role="tablist"] {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.details [role="tab"] {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.measuresList {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  column-gap: var(--mantine-spacing-lg);
+}
+
+.detailRow {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-md);
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--mantine-color-gray-3);
+  padding-block: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.detailRow > :last-child {
+  flex-shrink: 0;
+  max-width: 55%;
+  text-align: right;
+  font-size: var(--mantine-font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.finGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--mantine-spacing-xl);
+}
+
+.finExtras {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-gray-7);
+}
+
+.finExtras > span {
+  border-top: 1px solid var(--mantine-color-gray-3);
+  padding-top: var(--mantine-spacing-xs);
 }
 
 .finExtras b {
   color: var(--mantine-color-dark-9);
-  font-weight: 600;
+  margin-left: 6px;
+  display: inline-block;
+}
+
+.paybackLabel {
+  position: relative;
+  width: min(100%, 12rem);
+  left: clamp(0%, var(--payback) - 6rem, 100% - 12rem);
+}
+
+.timeline {
+  position: relative;
+  height: 8px;
+  border-radius: var(--mantine-radius-xs);
+  margin-block: var(--mantine-spacing-md) var(--mantine-spacing-xs);
+  background: linear-gradient(
+    to right,
+    var(--mantine-color-gray-3) var(--payback, 100%),
+    var(--mantine-color-relife-7) var(--payback, 100%)
+  );
+}
+
+.timeline span {
+  position: absolute;
+  left: var(--payback);
+  inset-block: -6px;
+  border-left: 2px solid var(--mantine-color-dark-9);
+}
+
+@media (max-width: 46rem) {
+  .details {
+    padding-inline: 0;
+  }
+
+  .details [role="tab"] {
+    flex: 1;
+    align-items: baseline;
+    gap: 6px;
+    padding: var(--mantine-spacing-xs) 6px;
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  .details > :last-child {
+    padding: var(--mantine-spacing-sm);
+  }
+
+  .details h3 {
+    font-size: var(--mantine-font-size-md);
+  }
+
+  .detailRow {
+    font-size: 13px;
+  }
+
+  .detailRow > div > p {
+    font-size: 11px;
+  }
+
+  .detailRow > :last-child {
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  .finGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--mantine-spacing-sm);
+  }
+
+  .finExtras {
+    row-gap: var(--mantine-spacing-md);
+  }
+
+  .finExtras b {
+    display: block;
+    margin: 4px 0 0;
+  }
 }
 
 .empty {
@@ -121,6 +267,7 @@
 }
 .panelHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-xs);
   margin-bottom: var(--mantine-spacing-sm);
@@ -131,23 +278,115 @@
   font-size: 18px;
   font-weight: 700;
   color: var(--mantine-color-dark-9);
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 
 .compareScroll {
   overflow-x: auto;
+  container-type: inline-size;
 }
 
 .compare th,
 .compare td {
-  min-width: 7rem;
-  vertical-align: top;
-  font-variant-numeric: tabular-nums;
+  padding-inline: clamp(10px, 2cqi, 28px);
+  overflow-wrap: anywhere;
 }
 
-/* Metric names stay in view when a narrow screen scrolls the packages. */
-.compare th:first-child {
-  position: sticky;
-  left: 0;
-  background: var(--mantine-color-body);
+.compare thead th {
+  vertical-align: bottom;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.compare thead th:first-child {
+  width: 24%;
+}
+
+.compare th button:hover {
+  text-decoration: underline;
+}
+
+.compare tbody th {
+  font-weight: 500;
+}
+
+.compare td {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.compare tr > :not(:first-child) {
+  border-left: 1px solid var(--mantine-color-gray-2);
+}
+
+.costRow td {
+  padding-block: var(--mantine-spacing-lg);
+}
+
+.cost {
+  display: block;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 3.6cqi, 2.625rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.dots {
+  display: block;
+  width: min(100%, 16cqi);
+  margin-top: var(--mantine-spacing-sm);
+}
+
+/* Put the label above the same columns on narrow screens. */
+@container (max-width: 46rem) {
+  .compare,
+  .compare thead,
+  .compare tbody {
+    display: block;
+    min-width: calc(var(--columns) * 5.5rem);
+  }
+
+  .compare tr {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .compare thead tr {
+    align-items: end;
+  }
+
+  .compare thead th:first-child,
+  .dotKey {
+    display: none;
+  }
+
+  .compare tbody th {
+    grid-column: 1 / -1;
+    position: sticky;
+    left: 0;
+    max-width: 100cqi;
+    padding-bottom: 0;
+  }
+
+  .compare tr > :not(:first-child),
+  .compare tbody th {
+    border: 0;
+    padding-inline: 0 4px;
+    font-size: clamp(0.75rem, 3.8cqi, 0.875rem);
+  }
+
+  .compare td {
+    padding-block: 4px var(--mantine-spacing-xs);
+  }
+
+  .cost {
+    font-size: clamp(1.125rem, 6cqi, 1.75rem);
+  }
+
+  .dots {
+    width: 90%;
+    margin-top: 6px;
+  }
 }

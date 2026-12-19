@@ -62,6 +62,7 @@ export type ConceptId =
   | "total-floor-area"
   | "apartment-floor-area"
   | "annual-building-thermal-needs"
+  | "annual-running-cost"
   | "space-heating-need"
   | "space-cooling-need"
   | "system-energy-consumption"
@@ -83,6 +84,7 @@ export type ConceptId =
   | "measure-quantity"
   | "unit-price"
   | "annual-maintenance-cost"
+  | "project-lifetime"
   | "own-funds"
   | "renovation-loan"
   | "upfront-subsidy"
@@ -203,6 +205,14 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
       "Heat that must be added or removed each year to keep rooms at the set temperatures.",
     unit: "kWh thermal/year",
     caveat: "Before equipment efficiency and solar electricity.",
+  },
+  "annual-running-cost": {
+    id: "annual-running-cost",
+    label: "Annual running cost",
+    description:
+      "Estimated cost of space heating and cooling at the selected energy prices.",
+    unit: "EUR/year",
+    caveat: "Excludes hot water, lighting, appliances and maintenance.",
   },
   "space-heating-need": {
     id: "space-heating-need",
@@ -349,6 +359,12 @@ export const relifeConcepts: Record<ConceptId, ReLifeConcept> = {
     label: "Annual maintenance cost",
     description: "Yearly cost to run and maintain the renovated systems.",
     unit: "EUR/year",
+  },
+  "project-lifetime": {
+    id: "project-lifetime",
+    label: "Project lifetime",
+    description: "Number of years covered by the renovation analysis.",
+    unit: "years",
   },
   "own-funds": {
     id: "own-funds",
